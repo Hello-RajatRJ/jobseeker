@@ -1,0 +1,23 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs & generated scrape outputs (keep output/.gitkeep)
+output/*.log
+output/*.csv
+output/*.xlsx
+!output/.gitkeep
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

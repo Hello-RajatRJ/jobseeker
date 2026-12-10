@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Career &amp; HR Contact Explorer</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #293548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1360px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 15px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 0.875rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2), #0284c7);
+      border: none; color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 20px;
+    }
+    .section-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .grid-form {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; align-items: end;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    select, input[type="text"] {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.875rem;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+    .checkbox-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; font-size: 0.85rem; color: var(--muted); }
+    .checkbox-row label { display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; color: var(--text); }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn {
+      padding: 8px 16px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--panel-2); border-color: var(--border); color: var(--accent); }
+
+    .status-banner {
+      display: none; margin-top: 14px; padding: 12px 14px; border-radius: 8px;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.85rem;
+    }
+    .status-banner.visible { display: block; }
+    .log-box {
+      margin-top: 10px; max-height: 150px; overflow-y: auto; background: #050811;
+      padding: 10px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;
+    }
+
+    .jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 14px; }
+    .job-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .job-card:hover { border-color: #3b4c66; }
+    .job-title { font-size: 1.05rem; font-weight: 700; margin: 0; color: #f8fafc; }
+    .company-name { font-size: 0.9rem; color: var(--accent); font-weight: 600; margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .badge {
+      font-size: 0.73rem; padding: 3px 8px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: #cbd5e1;
+    }
+    .badge-loc { border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+    .badge-mode { border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .badge-skill { background: rgba(99, 102, 241, 0.16); border-color: rgba(99, 102, 241, 0.4); color: #c7d2fe; }
+    .jd-preview { font-size: 0.83rem; color: var(--muted); margin: 6px 0; }
+    .email-line { font-size: 0.82rem; color: #e2e8f0; word-break: break-all; }
+    .email-line a { color: var(--green); text-decoration: none; font-weight: 600; }
+    .email-line a:hover { text-decoration: underline; }
+    .card-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--muted);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; background: var(--panel-2); }
+    tr:hover td { background: rgba(30, 41, 59, 0.4); }
+    a.ext-link { color: var(--accent); text-decoration: none; }
+    a.ext-link:hover { text-decoration: underline; }
+
+    .empty-state {
+      text-align: center; padding: 48px 20px; color: var(--muted);
+      background: var(--panel); border: 1px dashed var(--border); border-radius: 12px;
+    }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      z-index: 50; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      max-width: 760px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 22px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 14px; }
+    .modal-jd { white-space: pre-wrap; font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>IT Career &amp; HR Contact Explorer</h1>
+        <div class="subtitle">Browse live openings across every configured State, City &amp; IT Hub — or fetch fresh jobs from Career Pages.</div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="/api/download/csv">Download CSV</a>
+        <a class="btn" href="/api/download/xlsx">Download 4-Sheet Excel</a>
+      </div>
+    </header>
+
+    <!-- Fetch From Career Pages Control Panel -->
+    <section class="card">
+      <div class="section-title">Fetch Jobs From Career Pages</div>
+      <div class="grid-form">
+        <div>
+          <label for="fetchState">State</label>
+          <select id="fetchState"><option value="">All States</option></select>
+        </div>
+        <div>
+          <label for="fetchCity">City</label>
+          <select id="fetchCity"><option value="">All Cities</option></select>
+        </div>
+        <div>
+          <label for="fetchArea">Area / IT Hub</label>
+          <select id="fetchArea"><option value="">All Areas</option></select>
+        </div>
+        <div>
+          <label for="fetchCompany">Company (Optional)</label>
+          <select id="fetchCompany"><option value="">All Configured Companies</option></select>
+        </div>
+        <div>
+          <label for="fetchSkill">Skill Filter (Optional)</label>
+          <input id="fetchSkill" type="text" list="skillsDatalist" placeholder="e.g. React, MERN, n8n" />
+          <datalist id="skillsDatalist"></datalist>
+        </div>
+        <div>
+          <button id="fetchBtn" class="btn btn-primary" style="width:100%; justify-content:center;">
+            Fetch Jobs Now
+          </button>
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <span style="color:var(--muted); font-weight:600;">Platforms:</span>
+        <label><input type="checkbox" class="platform-cb" value="careers" checked /> Career Pages</label>
+        <label><input type="checkbox" class="platform-cb" value="linkedin" checked /> LinkedIn</label>
+        <label><input type="checkbox" class="platform-cb" value="indeed" checked /> Indeed</label>
+        <label><input type="checkbox" class="platform-cb" value="naukri" checked /> Naukri</label>
+        <label><input type="checkbox" class="platform-cb" value="cutshort" checked /> Cutshort</label>
+        <label><input type="checkbox" class="platform-cb" value="internshala" checked /> Internshala</label>
+        <label><input type="checkbox" class="platform-cb" value="foundit" checked /> Foundit</label>
+        <label style="margin-left:auto;"><input type="checkbox" id="allRolesToggle" /> Include All Roles (Ignore MERN/AI/Automation filter)</label>
+      </div>
+      <div id="scrapeStatusBanner" class="status-banner">
+        <div id="scrapeStatusText">Ready.</div>
+        <div id="scrapeLogBox" class="log-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="kpis">
+      <div class="kpi"><div class="kpi-label">Total Active Jobs</div><div class="kpi-value" id="kpiJobs">0</div></div>
+      <div class="kpi"><div class="kpi-label">Companies Hiring</div><div class="kpi-value" id="kpiCompanies">0</div></div>
+      <div class="kpi"><div class="kpi-label">States Covered</div><div class="kpi-value" id="kpiStates">0</div></div>
+      <div class="kpi"><div class="kpi-label">Verified HR / Career Emails</div><div class="kpi-value" id="kpiEmails">0</div></div>
+    </section>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="jobsTab">All Jobs</button>
+      <button class="tab-btn" data-tab="statesTab">By State &amp; Area</button>
+      <button class="tab-btn" data-tab="contactsTab">HR Contact Directory</button>
+    </div>
+
+    <!-- Tab 1: All Jobs -->
+    <section id="jobsTab" class="tab-panel">
+      <div class="card">
+        <div class="grid-form">
+          <div>
+            <label for="filterState">Filter State</label>
+            <select id="filterState"><option value="">All States</option></select>
+          </div>
+          <div>
+            <label for="filterCity">Filter City</label>
+            <select id="filterCity"><option value="">All Cities</option></select>
+          </div>
+          <div>
+            <label for="filterArea">Filter Area</label>
+            <select id="filterArea"><option value="">All Areas</option></select>
+          </div>
+          <div>
+            <label for="filterMode">Work Mode</label>
+            <select id="filterMode"><option value="">All Modes</option></select>
+          </div>
+          <div>
+            <label for="filterSource">Source</label>
+            <select id="filterSource"><option value="">All Sources</option></select>
+          </div>
+          <div>
+            <label for="searchInput">Search Title / Skill / Email</label>
+            <input id="searchInput" type="text" placeholder="Search React, Phase 8B, hr@..." />
+          </div>
+        </div>
+        <div class="grid-form" style="margin-top:12px;">
+          <div>
+            <label for="filterSkill1">Skill 1</label>
+            <select id="filterSkill1"><option value="">Any Skill</option></select>
+          </div>
+          <div>
+            <label for="filterSkill2">Skill 2</label>
+            <select id="filterSkill2"><option value="">Any Skill</option></select>
+          </div>
+          <div>
+            <label for="filterSkill3">Skill 3</label>
+            <select id="filterSkill3"><option value="">Any Skill</option></select>
+          </div>
+          <div>
+            <label for="filterSkillMode">Skill Match Mode</label>
+            <select id="filterSkillMode">
+              <option value="any">Match ANY selected skill (OR)</option>
+              <option value="all">Match ALL selected skills (AND)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="jobsContainer" class="jobs-grid"></div>
+    </section>
+
+    <!-- Tab 2: By State & Area -->
+    <section id="statesTab" class="tab-panel" style="display:none;">
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>City</th>
+              <th>Area / IT Hub</th>
+              <th>Jobs</th>
+              <th>Hiring Companies</th>
+              <th>HR / Career Emails</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="stateBreakdownBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: HR Contact Directory -->
+    <section id="contactsTab" class="tab-panel" style="display:none;">
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>City</th>
+              <th>Area</th>
+              <th>Company</th>
+              <th>HR / Career Emails</th>
+              <th>Career Page</th>
+              <th>Open Roles</th>
+            </tr>
+          </thead>
+          <tbody id="contactsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full JD Modal -->
+  <div id="jdModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" style="margin:0; font-size:1.2rem;"></h2>
+          <div id="modalSubtitle" class="subtitle"></div>
+        </div>
+        <button id="closeModalBtn" class="btn">Close</button>
+      </div>
+      <div id="modalJdBody" class="modal-jd"></div>
+    </div>
+  </div>
+
+  <script>
+    let configData = { locations: [], companies: [], skills: [] };
+    let currentJobs = [];
+    let pollTimer = null;
+
+    const el = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function populateSelect(selectEl, values, placeholder) {
+      const prev = selectEl.value;
+      selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+      values.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        selectEl.appendChild(opt);
+      });
+      if (values.includes(prev)) selectEl.value = prev;
+    }
+
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      configData = await res.json();
+
+      const states = configData.locations.map((s) => s.state);
+      populateSelect(el("fetchState"), states, "All States");
+      updateFetchCityOptions();
+
+      const companyNames = configData.companies.filter((c) => c.enabled).map((c) => c.name);
+      populateSelect(el("fetchCompany"), companyNames, "All Configured Companies");
+
+      const dl = el("skillsDatalist");
+      dl.innerHTML = "";
+      configData.skills.forEach((sk) => {
+        const opt = document.createElement("option");
+        opt.value = sk;
+        dl.appendChild(opt);
+      });
+    }
+
+    function updateFetchCityOptions() {
+      const selectedState = el("fetchState").value;
+      const cities = [];
+      configData.locations.forEach((s) => {
+        if (!selectedState || s.state === selectedState) {
+          s.cities.forEach((c) => cities.push(c.city));
+        }
+      });
+      populateSelect(el("fetchCity"), [...new Set(cities)], "All Cities");
+      updateFetchAreaOptions();
+    }
+
+    function updateFetchAreaOptions() {
+      const selectedState = el("fetchState").value;
+      const selectedCity = el("fetchCity").value;
+      const areas = [];
+      configData.locations.forEach((s) => {
+        if (!selectedState || s.state === selectedState) {
+          s.cities.forEach((c) => {
+            if (!selectedCity || c.city === selectedCity) {
+              c.areas.forEach((a) => areas.push(a.name));
+            }
+          });
+        }
+      });
+      populateSelect(el("fetchArea"), [...new Set(areas)], "All Areas");
+    }
+
+    async function loadJobs() {
+      const params = new URLSearchParams();
+      if (el("filterState").value) params.set("state", el("filterState").value);
+      if (el("filterCity").value) params.set("city", el("filterCity").value);
+      if (el("filterArea").value) params.set("area", el("filterArea").value);
+      if (el("filterMode").value) params.set("work_mode", el("filterMode").value);
+      if (el("filterSource").value) params.set("source", el("filterSource").value);
+      const selectedSkills = [
+        el("filterSkill1").value,
+        el("filterSkill2").value,
+        el("filterSkill3").value,
+      ].filter(Boolean);
+      if (selectedSkills.length) {
+        params.set("skills", selectedSkills.join(","));
+        params.set("skill_mode", el("filterSkillMode").value || "any");
+      }
+      if (el("searchInput").value.trim()) params.set("q", el("searchInput").value.trim());
+
+      const res = await fetch(`/api/jobs?${params.toString()}`);
+      const data = await res.json();
+      currentJobs = data.jobs || [];
+
+      el("kpiJobs").textContent = data.stats.total_jobs;
+      el("kpiCompanies").textContent = data.stats.total_companies;
+      el("kpiStates").textContent = data.stats.total_states;
+      el("kpiEmails").textContent = data.stats.total_hr_emails;
+
+      populateSelect(el("filterState"), data.facets.states, "All States");
+      populateSelect(el("filterCity"), data.facets.cities, "All Cities");
+      populateSelect(el("filterArea"), data.facets.areas, "All Areas");
+      populateSelect(el("filterMode"), data.facets.work_modes, "All Modes");
+      populateSelect(el("filterSource"), data.facets.sources, "All Sources");
+      const skillChoices = [...new Set([...(configData.skills || []), ...(data.facets.skills || [])])].sort();
+      populateSelect(el("filterSkill1"), skillChoices, "Any Skill");
+      populateSelect(el("filterSkill2"), skillChoices, "Any Skill");
+      populateSelect(el("filterSkill3"), skillChoices, "Any Skill");
+
+      renderJobs(currentJobs);
+      renderStateBreakdown(data.state_breakdown || []);
+    }
+
+    function renderJobs(jobs) {
+      const container = el("jobsContainer");
+      if (!jobs.length) {
+        container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+          No jobs match the current filters yet. Select a State/City above and click <strong>Fetch Jobs Now</strong> to scrape career pages.
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = jobs.map((job, idx) => {
+        const skills = (job.skills_detected || "").split(",").map((s) => s.trim()).filter(Boolean);
+        const emails = (job.hr_career_emails || "").split(",").map((e) => e.trim()).filter(Boolean);
+        const emailLinks = emails.length
+          ? emails.map((e) => `<a href="mailto:${escapeHtml(e)}">${escapeHtml(e)}</a>`).join(", ")
+          : `<span style="color:var(--muted)">Not listed</span>`;
+
+        return `
+          <article class="job-card">
+            <div>
+              <h3 class="job-title">${escapeHtml(job.job_title)}</h3>
+              <div class="company-name">${escapeHtml(job.company_name)}</div>
+              <div class="badges">
+                <span class="badge badge-loc">${escapeHtml(job.state)} &bull; ${escapeHtml(job.city)} &bull; ${escapeHtml(job.area)}</span>
+                <span class="badge badge-mode">${escapeHtml(job.work_mode || "Onsite")}</span>
+                <span class="badge">${escapeHtml(job.experience_extracted || "Not Specified")}</span>
+                <span class="badge">${escapeHtml(job.source)}</span>
+              </div>
+              <div class="badges">
+                ${skills.slice(0, 6).map((s) => `<span class="badge badge-skill">${escapeHtml(s)}</span>`).join("")}
+              </div>
+              <p class="jd-preview">${escapeHtml(job.jd_summary || "No job description summary available.")}</p>
+              <div class="email-line"><strong>HR / Career Email:</strong> ${emailLinks}</div>
+            </div>
+            <div class="card-footer">
+              <span>Scraped: ${escapeHtml(job.scraped_date)}</span>
+              <div style="display:flex; gap:8px;">
+                <button class="btn" style="padding:5px 10px; font-size:0.78rem;" onclick="openJdModal(${idx})">Full JD</button>
+                <a class="btn btn-primary" style="padding:5px 12px; font-size:0.78rem;" href="${escapeHtml(job.apply_url)}" target="_blank" rel="noopener">Apply &rarr;</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderStateBreakdown(rows) {
+      const tbody = el("stateBreakdownBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No data yet. Fetch jobs to populate the State &amp; Area breakdown.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>${escapeHtml(r.state)}</strong></td>
+          <td>${escapeHtml(r.city)}</td>
+          <td>${escapeHtml(r.area)}</td>
+          <td><strong>${r.job_count}</strong></td>
+          <td>${escapeHtml(r.companies.join(", "))}</td>
+          <td>${r.hr_emails.map((e) => `<a class="ext-link" href="mailto:${escapeHtml(e)}">${escapeHtml(e)}</a>`).join("<br/>") || "-"}</td>
+          <td><button class="btn" style="padding:4px 10px; font-size:0.78rem;" onclick="filterByArea('${escapeHtml(r.state)}','${escapeHtml(r.city)}','${escapeHtml(r.area)}')">View Jobs</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadContacts() {
+      const res = await fetch("/api/contacts");
+      const data = await res.json();
+      const tbody = el("contactsBody");
+      if (!data.contacts.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No company contacts found yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.contacts.map((c) => {
+        const emails = String(c.hr_career_emails || "").split(",").map((e) => e.trim()).filter(Boolean);
+        return `
+          <tr>
+            <td>${escapeHtml(c.state)}</td>
+            <td>${escapeHtml(c.city)}</td>
+            <td>${escapeHtml(c.area)}</td>
+            <td><strong>${escapeHtml(c.company_name)}</strong></td>
+            <td>${emails.map((e) => `<a class="ext-link" href="mailto:${escapeHtml(e)}">${escapeHtml(e)}</a>`).join("<br/>") || "-"}</td>
+            <td>${c.career_page_url ? `<a class="ext-link" href="${escapeHtml(c.career_page_url)}" target="_blank" rel="noopener">Careers Page &rarr;</a>` : "-"}</td>
+            <td><strong>${escapeHtml(c.open_role_count)}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.filterByArea = function(state, city, area) {
+      el("filterState").value = state;
+      el("filterCity").value = city;
+      el("filterArea").value = area === "Not Specified" ? "" : area;
+      document.querySelector('[data-tab="jobsTab"]').click();
+      loadJobs();
+    };
+
+    window.openJdModal = function(idx) {
+      const job = currentJobs[idx];
+      if (!job) return;
+      el("modalTitle").textContent = job.job_title;
+      el("modalSubtitle").textContent = `${job.company_name} • ${job.state}, ${job.city} (${job.area}) • ${job.work_mode}`;
+      el("modalJdBody").textContent = job.full_job_description || job.jd_summary || "No full JD text extracted for this listing.";
+      el("jdModal").classList.add("open");
+    };
+
+    async function triggerScrape() {
+      const platforms = [...document.querySelectorAll(".platform-cb:checked")].map((cb) => cb.value);
+      if (!platforms.length) {
+        alert("Please select at least one platform to fetch from.");
+        return;
+      }
+      el("fetchBtn").disabled = true;
+      const payload = {
+        state: el("fetchState").value || null,
+        city: el("fetchCity").value || null,
+        area: el("fetchArea").value || null,
+        company: el("fetchCompany").value || null,
+        skill: el("fetchSkill").value.trim() || null,
+        platforms,
+        all_roles: el("allRolesToggle").checked,
+      };
+      const res = await fetch("/api/scrape", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Failed to start scrape.");
+        el("fetchBtn").disabled = false;
+        return;
+      }
+      startPollingStatus();
+    }
+
+    function startPollingStatus() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollStatus();
+      pollTimer = setInterval(pollStatus, 2500);
+    }
+
+    async function pollStatus() {
+      const res = await fetch("/api/scrape/status");
+      const st = await res.json();
+      const banner = el("scrapeStatusBanner");
+      const text = el("scrapeStatusText");
+      const logBox = el("scrapeLogBox");
+
+      if (st.status === "idle") {
+        banner.classList.remove("visible");
+        el("fetchBtn").disabled = false;
+        return;
+      }
+
+      banner.classList.add("visible");
+      if (st.log_tail && st.log_tail.length) {
+        logBox.style.display = "block";
+        logBox.textContent = st.log_tail.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      if (st.status === "running") {
+        el("fetchBtn").disabled = true;
+        text.innerHTML = `<strong>Scraping in progress...</strong> Started at ${escapeHtml(st.started_at)}.`;
+      } else if (st.status === "completed") {
+        el("fetchBtn").disabled = false;
+        clearInterval(pollTimer);
+        const s = st.summary || {};
+        text.innerHTML = `<strong>Scrape completed!</strong> Sources succeeded: ${s.sources_succeeded ?? 0}, Failed: ${s.sources_failed ?? 0}, Jobs found: ${s.jobs_found ?? 0}.`;
+        await loadJobs();
+        await loadContacts();
+      } else if (st.status === "error") {
+        el("fetchBtn").disabled = false;
+        clearInterval(pollTimer);
+        text.innerHTML = `<strong style="color:var(--red);">Scrape error:</strong> ${escapeHtml(st.last_error)}`;
+      }
+    }
+
+    // Event wiring
+    el("fetchState").addEventListener("change", updateFetchCityOptions);
+    el("fetchCity").addEventListener("change", updateFetchAreaOptions);
+    el("fetchBtn").addEventListener("click", triggerScrape);
+    ["filterState", "filterCity", "filterArea", "filterMode", "filterSource", "filterSkill1", "filterSkill2", "filterSkill3", "filterSkillMode"].forEach((id) => {
+      el(id).addEventListener("change", loadJobs);
+    });
+    el("searchInput").addEventListener("input", () => {
+      clearTimeout(window._searchDeb);
+      window._searchDeb = setTimeout(loadJobs, 250);
+    });
+    el("closeModalBtn").addEventListener("click", () => el("jdModal").classList.remove("open"));
+    el("jdModal").addEventListener("click", (e) => {
+      if (e.target === el("jdModal")) el("jdModal").classList.remove("open");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
+        btn.classList.add("active");
+        el(btn.dataset.tab).style.display = "block";
+      });
+    });
+
+    (async function init() {
+      await loadConfig();
+      await loadJobs();
+      await loadContacts();
+      await pollStatus();
+    })();
+  </script>
+</body>
+</html>

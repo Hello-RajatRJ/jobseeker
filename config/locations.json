@@ -1,0 +1,293 @@
+{
+  "states": [
+    {
+      "state": "Punjab",
+      "cities": [
+        {
+          "city": "Mohali",
+          "areas": [
+            { "name": "Phase 8B", "aliases": ["phase 8b", "phase-8b", "industrial area phase 8b"] },
+            { "name": "Sector 82 IT City", "aliases": ["sector 82", "it city", "sector 82 it city", "jlpl"] },
+            { "name": "Quark City", "aliases": ["quark city", "quarkcity", "a-40a"] },
+            { "name": "Sector 74", "aliases": ["sector 74", "sec 74"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Chandigarh",
+      "cities": [
+        {
+          "city": "Chandigarh",
+          "areas": [
+            { "name": "IT Park (Rajiv Gandhi Technology Park)", "aliases": ["it park", "rajiv gandhi technology park", "rgctp"] },
+            { "name": "Sector 17", "aliases": ["sector 17", "sec 17"] },
+            { "name": "Sector 34", "aliases": ["sector 34", "sec 34"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Haryana",
+      "cities": [
+        {
+          "city": "Gurugram",
+          "areas": [
+            { "name": "Cyber City", "aliases": ["cyber city", "dlf cyber city", "cyber hub", "gurgaon"] },
+            { "name": "Udyog Vihar", "aliases": ["udyog vihar"] },
+            { "name": "Sohna Road", "aliases": ["sohna road", "sector 48", "sector 49"] }
+          ]
+        },
+        {
+          "city": "Faridabad",
+          "areas": [
+            { "name": "Sector 15", "aliases": ["sector 15", "faridabad"] },
+            { "name": "NHPC Chowk", "aliases": ["nhpc", "mathura road"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Delhi",
+      "cities": [
+        {
+          "city": "New Delhi",
+          "areas": [
+            { "name": "Okhla Industrial Area", "aliases": ["okhla", "okhla phase", "new delhi", "delhi ncr"] },
+            { "name": "Nehru Place", "aliases": ["nehru place"] },
+            { "name": "Connaught Place", "aliases": ["connaught place", "cp"] },
+            { "name": "Saket", "aliases": ["saket", "aerocity"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Uttar Pradesh",
+      "cities": [
+        {
+          "city": "Noida",
+          "areas": [
+            { "name": "Sector 62", "aliases": ["sector 62", "sec 62"] },
+            { "name": "Sector 63", "aliases": ["sector 63", "sec 63"] },
+            { "name": "Sector 125 & 126", "aliases": ["sector 125", "sector 126", "noida expressway"] },
+            { "name": "Sector 16", "aliases": ["sector 16", "film city"] }
+          ]
+        },
+        {
+          "city": "Greater Noida",
+          "areas": [
+            { "name": "Knowledge Park", "aliases": ["knowledge park", "greater noida"] },
+            { "name": "Techzone 4", "aliases": ["techzone", "noida extension"] }
+          ]
+        },
+        {
+          "city": "Lucknow",
+          "areas": [
+            { "name": "Gomti Nagar", "aliases": ["gomti nagar", "vibhuti khand"] },
+            { "name": "IT City Lucknow", "aliases": ["it city lucknow", "sultanpur road"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Maharashtra",
+      "cities": [
+        {
+          "city": "Mumbai",
+          "areas": [
+            { "name": "Andheri & SEEPZ", "aliases": ["andheri", "seepz", "marol", "chakala"] },
+            { "name": "Bandra Kurla Complex (BKC)", "aliases": ["bkc", "bandra kurla complex", "bandra"] },
+            { "name": "Powai", "aliases": ["powai", "hiranandani"] },
+            { "name": "Lower Parel", "aliases": ["lower parel", "worli"] },
+            { "name": "Malad & Goregaon", "aliases": ["malad", "goregaon", "mindspace"] }
+          ]
+        },
+        {
+          "city": "Navi Mumbai",
+          "areas": [
+            { "name": "Airoli", "aliases": ["airoli", "mindspace airoli"] },
+            { "name": "Vashi & Mahape", "aliases": ["vashi", "mahape", "millennium business park"] }
+          ]
+        },
+        {
+          "city": "Pune",
+          "areas": [
+            { "name": "Hinjewadi IT Park", "aliases": ["hinjewadi", "rajiv gandhi infotech park"] },
+            { "name": "Kharadi", "aliases": ["kharadi", "eon it park"] },
+            { "name": "Magarpatta City", "aliases": ["magarpatta", "hadapsar"] },
+            { "name": "Baner & Balewadi", "aliases": ["baner", "balewadi"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Gujarat",
+      "cities": [
+        {
+          "city": "Ahmedabad",
+          "areas": [
+            { "name": "SG Highway", "aliases": ["sg highway", "sarkhej gandhinagar", "prahlad nagar"] },
+            { "name": "Sindhu Bhavan Road", "aliases": ["sindhu bhavan", "sbr", "bopal"] },
+            { "name": "Science City", "aliases": ["science city", "sola"] }
+          ]
+        },
+        {
+          "city": "Gandhinagar",
+          "areas": [
+            { "name": "GIFT City", "aliases": ["gift city", "gandhinagar"] },
+            { "name": "Infocity", "aliases": ["infocity"] }
+          ]
+        },
+        {
+          "city": "Surat",
+          "areas": [
+            { "name": "Vesu & Piplod", "aliases": ["vesu", "piplod", "adajan"] },
+            { "name": "Ring Road", "aliases": ["ring road", "varachha"] }
+          ]
+        },
+        {
+          "city": "Vadodara",
+          "areas": [
+            { "name": "Alkapuri", "aliases": ["alkapuri", "gotri", "vadodara"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Karnataka",
+      "cities": [
+        {
+          "city": "Bengaluru",
+          "areas": [
+            { "name": "Whitefield", "aliases": ["whitefield", "itpl", "bangalore"] },
+            { "name": "Electronic City", "aliases": ["electronic city", "e-city"] },
+            { "name": "Koramangala", "aliases": ["koramangala"] },
+            { "name": "Outer Ring Road (Bellandur / Marathahalli)", "aliases": ["outer ring road", "orr", "bellandur", "marathahalli"] },
+            { "name": "Manyata Tech Park", "aliases": ["manyata", "hebbal", "nagawara"] },
+            { "name": "Indiranagar & HSR Layout", "aliases": ["indiranagar", "hsr layout", "btm"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Madhya Pradesh",
+      "cities": [
+        {
+          "city": "Indore",
+          "areas": [
+            { "name": "Vijay Nagar", "aliases": ["vijay nagar", "indore"] },
+            { "name": "Super Corridor (IT Park)", "aliases": ["super corridor", "crystal it park", "bhawarkua"] }
+          ]
+        },
+        {
+          "city": "Bhopal",
+          "areas": [
+            { "name": "MP Nagar & IT Park", "aliases": ["mp nagar", "bhopal", "arera colony"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Goa",
+      "cities": [
+        {
+          "city": "Panaji",
+          "areas": [
+            { "name": "Panaji & Patto Plaza", "aliases": ["panaji", "panjim", "patto"] },
+            { "name": "Porvorim", "aliases": ["porvorim"] }
+          ]
+        },
+        {
+          "city": "Verna",
+          "areas": [
+            { "name": "Verna Industrial & IT Park", "aliases": ["verna", "margao", "vasco"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Telangana",
+      "cities": [
+        {
+          "city": "Hyderabad",
+          "areas": [
+            { "name": "HITEC City", "aliases": ["hitec city", "hitech city", "madhapur"] },
+            { "name": "Gachibowli", "aliases": ["gachibowli", "financial district", "nanakramguda"] },
+            { "name": "Kondapur", "aliases": ["kondapur", "kukatpally"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Tamil Nadu",
+      "cities": [
+        {
+          "city": "Chennai",
+          "areas": [
+            { "name": "OMR (Tidel Park / Sholinganallur)", "aliases": ["omr", "tidel park", "sholinganallur", "thoraipakkam"] },
+            { "name": "Guindy & DLF IT Park", "aliases": ["guindy", "dlf it park", "porur"] }
+          ]
+        },
+        {
+          "city": "Coimbatore",
+          "areas": [
+            { "name": "TIDEL Park Coimbatore", "aliases": ["tidel park", "saravanampatti", "coimbatore"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "West Bengal",
+      "cities": [
+        {
+          "city": "Kolkata",
+          "areas": [
+            { "name": "Salt Lake Sector V", "aliases": ["sector v", "salt lake", "bidhannagar"] },
+            { "name": "New Town (Rajarhat)", "aliases": ["new town", "rajarhat", "dlf it park kolkata"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Rajasthan",
+      "cities": [
+        {
+          "city": "Jaipur",
+          "areas": [
+            { "name": "Sitapura & Mahindra World City", "aliases": ["sitapura", "mahindra world city", "jaipur"] },
+            { "name": "Malviya Nagar & Vaishali Nagar", "aliases": ["malviya nagar", "vaishali nagar"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Kerala",
+      "cities": [
+        {
+          "city": "Kochi",
+          "areas": [
+            { "name": "Infopark Kochi", "aliases": ["infopark", "kakkanad", "kochi"] },
+            { "name": "SmartCity Kochi", "aliases": ["smartcity", "ernakulam"] }
+          ]
+        },
+        {
+          "city": "Thiruvananthapuram",
+          "areas": [
+            { "name": "Technopark", "aliases": ["technopark", "trivandrum", "thiruvananthapuram"] }
+          ]
+        }
+      ]
+    },
+    {
+      "state": "Odisha",
+      "cities": [
+        {
+          "city": "Bhubaneswar",
+          "areas": [
+            { "name": "Infocity & Chandaka", "aliases": ["infocity", "patia", "bhubaneswar"] }
+          ]
+        }
+      ]
+    }
+  ]
+}
