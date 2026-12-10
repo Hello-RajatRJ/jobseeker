@@ -11,6 +11,9 @@ openpyxl>=3.1.5
 # Web Dashboard & API
 fastapi>=0.115.0
 uvicorn>=0.32.0
+python-multipart>=0.0.12
+reportlab>=4.2.0
+pypdf>=5.0.0
 
 # Testing (optional, for local verification)
 pytest>=8.3.0

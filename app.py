@@ -25,13 +25,18 @@ from main import (
     setup_logging,
 )
 
+from db.database import init_db
+from routes.career_suite import router as career_suite_router
+
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 CSV_PATH = DEFAULT_OUTPUT_DIR / "master_jobs_data.csv"
 XLSX_PATH = DEFAULT_OUTPUT_DIR / "master_jobs_data.xlsx"
 LOG_PATH = DEFAULT_OUTPUT_DIR / "scraper.log"
 
-app = FastAPI(title="Mohali & India IT Career Explorer", version="1.0.0")
+app = FastAPI(title="AI Career & Job Application Suite", version="2.0.0")
+init_db()
+app.include_router(career_suite_router)
 
 # In-memory scrape state for the background task
 _scrape_lock = asyncio.Lock()
