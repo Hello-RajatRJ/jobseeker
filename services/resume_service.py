@@ -8,11 +8,12 @@ from datetime import datetime
 from io import BytesIO
 from typing import Any
 
-from reportlab.lib.enums import TA_LEFT
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from db.database import get_conn, init_db
 from services.jd_service import get_parsed_jd
@@ -404,95 +405,151 @@ async def regenerate_resume_section(
 
 
 def generate_ats_pdf(resume: TailoredResume) -> bytes:
-    """Generate a single-column, ATS-parseable PDF with selectable text."""
+    """Generate a clean, spacious, single-column ATS-standard PDF with selectable text."""
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        leftMargin=0.6 * inch,
-        rightMargin=0.6 * inch,
+        leftMargin=0.65 * inch,
+        rightMargin=0.65 * inch,
         topMargin=0.55 * inch,
         bottomMargin=0.55 * inch,
         title=f"{resume.personal.full_name} - Resume",
     )
 
     styles = getSampleStyleSheet()
-    name_style = ParagraphStyle("Name", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=16, leading=20, alignment=TA_LEFT)
-    contact_style = ParagraphStyle("Contact", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5, leading=13)
-    h2_style = ParagraphStyle("H2", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=11, leading=15, spaceBefore=8, spaceAfter=3)
-    item_title = ParagraphStyle("ItemTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=10, leading=13)
-    body_style = ParagraphStyle("Body", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5, leading=13)
-    bullet_style = ParagraphStyle("Bullet", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5, leading=13, leftIndent=12)
+    ink = colors.HexColor("#111827")
+    muted = colors.HexColor("#475569")
+    rule_color = colors.HexColor("#94a3b8")
+
+    name_style = ParagraphStyle(
+        "Name", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=18,
+        leading=22, alignment=TA_CENTER, textColor=ink, spaceAfter=2,
+    )
+    headline_style = ParagraphStyle(
+        "Headline", parent=styles["Normal"], fontName="Helvetica", fontSize=10,
+        leading=14, alignment=TA_CENTER, textColor=muted, spaceAfter=3,
+    )
+    contact_style = ParagraphStyle(
+        "Contact", parent=styles["Normal"], fontName="Helvetica", fontSize=9,
+        leading=13, alignment=TA_CENTER, textColor=muted, spaceAfter=6,
+    )
+    h2_style = ParagraphStyle(
+        "H2", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=10.5,
+        leading=14, textColor=ink, spaceBefore=12, spaceAfter=3,
+    )
+    item_title = ParagraphStyle(
+        "ItemTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=9.8,
+        leading=13.5, textColor=ink,
+    )
+    item_meta = ParagraphStyle(
+        "ItemMeta", parent=styles["Normal"], fontName="Helvetica", fontSize=9,
+        leading=13, alignment=TA_RIGHT, textColor=muted,
+    )
+    item_sub = ParagraphStyle(
+        "ItemSub", parent=styles["Normal"], fontName="Helvetica-Oblique", fontSize=9.2,
+        leading=12.5, textColor=muted, spaceAfter=2,
+    )
+    body_style = ParagraphStyle(
+        "Body", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5,
+        leading=13.5, textColor=ink, spaceAfter=3,
+    )
+    bullet_style = ParagraphStyle(
+        "Bullet", parent=styles["Normal"], fontName="Helvetica", fontSize=9.3,
+        leading=13.2, textColor=ink, leftIndent=14, firstLineIndent=-8, spaceAfter=2.5,
+    )
+
+    def _add_section_header(title_text: str) -> None:
+        story.append(Paragraph(title_text, h2_style))
+        story.append(HRFlowable(width="100%", thickness=0.6, color=rule_color, spaceAfter=6))
+
+    def _add_split_header(left_html: str, right_text: str) -> None:
+        tbl = Table(
+            [[Paragraph(left_html, item_title), Paragraph(right_text, item_meta)]],
+            colWidths=[doc.width * 0.72, doc.width * 0.28],
+        )
+        tbl.setStyle(
+            TableStyle([
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ])
+        )
+        story.append(tbl)
 
     story: list[Any] = []
     story.append(Paragraph(resume.personal.full_name or "Candidate Name", name_style))
     if resume.headline:
-        story.append(Paragraph(resume.headline, body_style))
+        story.append(Paragraph(resume.headline, headline_style))
 
     contact_parts = [
         p for p in (
-            resume.personal.email,
-            resume.personal.phone,
             resume.personal.location,
+            resume.personal.phone,
+            resume.personal.email,
             resume.personal.linkedin_url,
             resume.personal.github_url,
             resume.personal.portfolio_url,
         ) if p
     ]
     if contact_parts:
-        story.append(Paragraph(" | ".join(contact_parts), contact_style))
-    story.append(Spacer(1, 6))
-    story.append(HRFlowable(width="100%", thickness=0.7, color="#333333"))
+        story.append(Paragraph("  |  ".join(contact_parts), contact_style))
 
     if resume.summary:
-        story.append(Paragraph("PROFESSIONAL SUMMARY", h2_style))
+        _add_section_header("PROFESSIONAL SUMMARY")
         story.append(Paragraph(resume.summary, body_style))
 
     skill_lines = [
         ("Languages", resume.skills.languages),
-        ("Frameworks", resume.skills.frameworks),
+        ("Frameworks & Libraries", resume.skills.frameworks),
         ("Databases", resume.skills.databases),
         ("Cloud & DevOps", resume.skills.cloud_devops),
-        ("Tools", resume.skills.tools),
+        ("Tools & Platforms", resume.skills.tools),
     ]
     non_empty_skills = [(label, vals) for label, vals in skill_lines if vals]
     if non_empty_skills:
-        story.append(Paragraph("TECHNICAL SKILLS", h2_style))
+        _add_section_header("TECHNICAL SKILLS")
         for label, vals in non_empty_skills:
             story.append(Paragraph(f"<b>{label}:</b> {', '.join(vals)}", body_style))
 
     if resume.experiences:
-        story.append(Paragraph("WORK EXPERIENCE", h2_style))
+        _add_section_header("EXPERIENCE")
         for exp in resume.experiences:
-            dates = f"{exp.start_date} - {'Present' if exp.current else exp.end_date}".strip(" -")
-            loc = f" | {exp.location}" if exp.location else ""
-            story.append(Paragraph(f"{exp.role_title} - {exp.company}{loc} ({dates})", item_title))
+            dates = f"{exp.start_date} – {'Present' if exp.current else exp.end_date}".strip(" –")
+            _add_split_header(f"{exp.role_title} — {exp.company}", dates)
+            if exp.location:
+                story.append(Paragraph(exp.location, item_sub))
             for b in exp.bullets:
-                story.append(Paragraph(f"- {b}", bullet_style))
-            story.append(Spacer(1, 4))
+                story.append(Paragraph(f"-  {b}", bullet_style))
+            story.append(Spacer(1, 6))
 
     if resume.projects:
-        story.append(Paragraph("PROJECTS", h2_style))
+        _add_section_header("PROJECTS")
         for proj in resume.projects:
-            stack = f" ({', '.join(proj.tech_stack)})" if proj.tech_stack else ""
-            story.append(Paragraph(f"{proj.title}{stack}", item_title))
+            stack = ", ".join(proj.tech_stack)
+            _add_split_header(proj.title, stack)
             if proj.description:
                 story.append(Paragraph(proj.description, body_style))
             for b in proj.bullets:
-                story.append(Paragraph(f"- {b}", bullet_style))
-            story.append(Spacer(1, 4))
+                story.append(Paragraph(f"-  {b}", bullet_style))
+            story.append(Spacer(1, 5))
 
     if resume.education:
-        story.append(Paragraph("EDUCATION", h2_style))
+        _add_section_header("EDUCATION")
         for edu in resume.education:
-            score = f" | {edu.score}" if edu.score else ""
-            story.append(Paragraph(f"{edu.degree} - {edu.institution} ({edu.start_date} - {edu.end_date}){score}", body_style))
+            dates = f"{edu.start_date} – {edu.end_date}".strip(" –")
+            _add_split_header(f"{edu.degree} — {edu.institution}", dates)
+            if edu.score:
+                story.append(Paragraph(f"Score: {edu.score}", item_sub))
+            story.append(Spacer(1, 3))
 
     if resume.certifications:
-        story.append(Paragraph("CERTIFICATIONS", h2_style))
+        _add_section_header("CERTIFICATIONS")
         for cert in resume.certifications:
-            issuer = f" - {cert.issuer}" if cert.issuer else ""
-            story.append(Paragraph(f"{cert.name}{issuer} ({cert.date})", body_style))
+            issuer = f" — {cert.issuer}" if cert.issuer else ""
+            _add_split_header(f"{cert.name}{issuer}", cert.date)
 
     doc.build(story)
     return buffer.getvalue()

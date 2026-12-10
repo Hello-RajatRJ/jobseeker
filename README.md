@@ -83,10 +83,27 @@ d:\SCRAPPER
 Launch the interactive **IT Career & HR Contact Explorer** web page to view jobs across every State, City, and Area, browse HR emails, and trigger fresh scrapes from career pages:
 
 ```powershell
-uvicorn app:app --reload
+python -m uvicorn app:app --reload
 ```
 
 Then open **http://127.0.0.1:8000** in your browser.
+
+---
+
+## Deploying to Vercel
+
+This project is pre-configured for **Vercel** (`@vercel/python`) via [vercel.json](file:///d:/SCRAPPER/vercel.json), [api/index.py](file:///d:/SCRAPPER/api/index.py), and [.vercelignore](file:///d:/SCRAPPER/.vercelignore):
+
+- **Serverless Storage:** On Vercel (`VERCEL=1`), writable runtime files (`career_suite.db`, `master_jobs_data.csv`, `master_jobs_data.xlsx`, `scraper.log`) automatically use `/tmp/output`.
+- **Headless Fallback:** When Chromium is unavailable in serverless environments, the scraper automatically falls back to `httpx` + `BeautifulSoup4` static mode.
+- **Optional AI Keys:** Set `GEMINI_API_KEY` or `OPENAI_API_KEY` in Vercel Project Environment Variables for LLM-powered JD parsing and resume bullet tailoring (otherwise the deterministic zero-hallucination engine is used).
+
+Deploy with the Vercel CLI:
+```powershell
+npm i -g vercel
+vercel --prod
+```
+Or import the GitHub repository (`Hello-RajatRJ/jobseeker`) directly in the Vercel Dashboard.
 
 ---
 

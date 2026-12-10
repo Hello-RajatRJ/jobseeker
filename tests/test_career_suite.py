@@ -233,3 +233,58 @@ def test_existing_cv_upload_populates_master_profile(tmp_path: Path, monkeypatch
     assert data["profile"]["personal"]["full_name"] == "Amanpreet Kaur"
     assert data["profile"]["personal"]["email"] == "amanpreet@example.com"
     assert "React" in data["profile"]["skills"]["frameworks"]
+
+
+def test_real_pdf_cv_roundtrip_extraction(tmp_path: Path, monkeypatch) -> None:
+    from services.resume_service import generate_ats_pdf
+
+    db_file = tmp_path / "test_pdf_roundtrip.db"
+    monkeypatch.setenv("CAREER_DB_PATH", str(db_file))
+    client = TestClient(app)
+
+    prof_data = _sample_profile()
+    prof_data["personal"]["portfolio_url"] = "https://rajat.dev"
+    prof_data["personal"]["linkedin_url"] = "https://linkedin.com/in/rajatsharma"
+    prof_data["certifications"] = [
+        {"name": "AWS Certified Developer", "issuer": "Amazon", "date": "2024"}
+    ]
+    master = MasterProfile(**prof_data)
+    pdf_bytes = generate_ats_pdf(
+        TailoredResume(
+            personal=master.personal,
+            headline=master.headline,
+            summary=master.summary,
+            skills=master.skills,
+            experiences=master.experiences,
+            projects=master.projects,
+            education=master.education,
+            certifications=master.certifications,
+        )
+    )
+
+    res = client.post(
+        "/api/profile/upload-cv",
+        files={"file": ("rajat_resume.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert res.status_code == 200
+    parsed = res.json()["profile"]
+    assert parsed["personal"]["full_name"] == "Rajat Sharma"
+    assert parsed["personal"]["email"] == "rajat@example.com"
+    assert parsed["personal"]["location"] == "Mohali, Punjab"
+    assert parsed["personal"]["portfolio_url"] == "https://rajat.dev"
+    assert "React" in parsed["skills"]["frameworks"]
+    assert "MongoDB" in parsed["skills"]["databases"]
+    assert len(parsed["experiences"]) >= 1
+    assert len(parsed["projects"]) >= 1
+    assert len(parsed["education"]) >= 1
+    assert len(parsed["certifications"]) >= 1
+
+
+def test_vercel_entrypoint_and_tmp_db_path(monkeypatch) -> None:
+    from api.index import app as vercel_app
+    from db.database import get_db_path
+
+    assert vercel_app is app
+    monkeypatch.delenv("CAREER_DB_PATH", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    assert get_db_path() == Path("/tmp/output/career_suite.db")

@@ -10,7 +10,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from playwright.async_api import async_playwright
+try:
+    from playwright.async_api import async_playwright
+except ImportError:
+    async_playwright = None  # type: ignore[assignment]
 
 from processor import export_results
 from scrapers import (
@@ -324,26 +327,30 @@ async def run_pipeline(
                     )
         return await asyncio.gather(*tasks)
 
-    try:
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(
-                headless=headless,
-                args=[
-                    "--disable-blink-features=AutomationControlled",
-                    "--no-sandbox",
-                    "--disable-dev-shm-usage",
-                ],
-            )
-            try:
-                results = await _run_with_browser(browser)
-            finally:
-                await browser.close()
-    except NotImplementedError:
-        logger.warning(
-            "Current Windows event loop does not support Playwright subprocesses; "
-            "falling back to httpx static mode."
-        )
+    if async_playwright is None:
+        logger.warning("Playwright is not installed; running in httpx static mode.")
         results = await _run_with_browser(None)
+    else:
+        try:
+            async with async_playwright() as p:
+                browser = await p.chromium.launch(
+                    headless=headless,
+                    args=[
+                        "--disable-blink-features=AutomationControlled",
+                        "--no-sandbox",
+                        "--disable-dev-shm-usage",
+                    ],
+                )
+                try:
+                    results = await _run_with_browser(browser)
+                finally:
+                    await browser.close()
+        except (NotImplementedError, Exception) as exc:
+            logger.warning(
+                "Playwright browser unavailable (%s); falling back to httpx static mode.",
+                exc,
+            )
+            results = await _run_with_browser(None)
 
     all_jobs: list[JobListing] = []
     succeeded = 0

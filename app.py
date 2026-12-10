@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -30,9 +31,11 @@ from routes.career_suite import router as career_suite_router
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
-CSV_PATH = DEFAULT_OUTPUT_DIR / "master_jobs_data.csv"
-XLSX_PATH = DEFAULT_OUTPUT_DIR / "master_jobs_data.xlsx"
-LOG_PATH = DEFAULT_OUTPUT_DIR / "scraper.log"
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+RUNTIME_OUTPUT_DIR = Path("/tmp/output") if IS_VERCEL else DEFAULT_OUTPUT_DIR
+CSV_PATH = RUNTIME_OUTPUT_DIR / "master_jobs_data.csv"
+XLSX_PATH = RUNTIME_OUTPUT_DIR / "master_jobs_data.xlsx"
+LOG_PATH = RUNTIME_OUTPUT_DIR / "scraper.log"
 
 app = FastAPI(title="AI Career & Job Application Suite", version="2.0.0")
 init_db()
@@ -310,7 +313,7 @@ def _execute_pipeline_sync(req: ScrapeRequest) -> list[Any]:
             config_path=DEFAULT_CONFIG_PATH,
             locations_path=DEFAULT_LOCATIONS_PATH,
             skills_path=DEFAULT_SKILLS_PATH,
-            output_dir=DEFAULT_OUTPUT_DIR,
+            output_dir=RUNTIME_OUTPUT_DIR,
             company_filter=req.company or None,
             state_filter=req.state or None,
             city_filter=req.city or None,
@@ -326,7 +329,7 @@ def _execute_pipeline_sync(req: ScrapeRequest) -> list[Any]:
 
 async def _run_scrape_task(req: ScrapeRequest) -> None:
     """Background coroutine executing the scraper pipeline."""
-    setup_logging(DEFAULT_OUTPUT_DIR, verbose=False)
+    setup_logging(RUNTIME_OUTPUT_DIR, verbose=False)
     try:
         results = await asyncio.to_thread(_execute_pipeline_sync, req)
         succeeded = sum(1 for r in results if r.success)
@@ -356,9 +359,12 @@ async def trigger_scrape(req: ScrapeRequest) -> dict[str, Any]:
         _scrape_state["finished_at"] = None
         _scrape_state["last_error"] = None
         _scrape_state["summary"] = None
-        asyncio.create_task(_run_scrape_task(req))
+        if IS_VERCEL:
+            await _run_scrape_task(req)
+        else:
+            asyncio.create_task(_run_scrape_task(req))
 
-    return {"message": "Scrape started.", "status": _scrape_state["status"]}
+    return {"message": "Scrape completed." if IS_VERCEL else "Scrape started.", "status": _scrape_state["status"]}
 
 
 @app.get("/api/scrape/status")

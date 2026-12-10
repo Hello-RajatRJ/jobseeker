@@ -152,16 +152,21 @@
     }
     textarea:focus { outline: none; border-color: var(--accent); }
     .ats-paper {
-      background: #ffffff; color: #111827; border-radius: 8px; padding: 24px 28px;
-      font-family: "Helvetica Neue", Arial, sans-serif; font-size: 0.86rem; line-height: 1.5;
-      max-height: 680px; overflow-y: auto;
+      background: #ffffff; color: #111827; border-radius: 8px; padding: 32px 36px;
+      font-family: "Helvetica Neue", Arial, sans-serif; font-size: 0.87rem; line-height: 1.55;
+      max-height: 700px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
     }
-    .ats-paper h2 { margin: 0 0 2px; font-size: 1.25rem; color: #0f172a; }
+    .ats-header { text-align: center; margin-bottom: 14px; }
+    .ats-paper h2 { margin: 0 0 3px; font-size: 1.4rem; letter-spacing: -0.01em; color: #0f172a; }
     .ats-paper h3 {
-      margin: 14px 0 6px; font-size: 0.85rem; text-transform: uppercase;
-      letter-spacing: 0.05em; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; color: #1e293b;
+      margin: 18px 0 8px; font-size: 0.82rem; text-transform: uppercase;
+      letter-spacing: 0.08em; border-bottom: 1px solid #94a3b8; padding-bottom: 3px; color: #0f172a;
     }
-    .ats-paper ul { margin: 4px 0 8px 18px; padding: 0; }
+    .ats-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .ats-row-meta { font-size: 0.8rem; color: #475569; white-space: nowrap; }
+    .ats-item { margin-bottom: 12px; }
+    .ats-paper ul { margin: 4px 0 6px 18px; padding: 0; }
+    .ats-paper li { margin-bottom: 3px; }
     .score-ring {
       display: inline-flex; align-items: center; justify-content: center;
       width: 68px; height: 68px; border-radius: 50%; font-size: 1.3rem; font-weight: 800;
@@ -169,6 +174,26 @@
     }
     .badge-missing { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
     .sub-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.75s linear infinite; display: inline-block;
+    }
+    .spinner-lg {
+      width: 26px; height: 26px; border: 3px solid rgba(56,189,248,0.25);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    .jobs-loading-banner {
+      display: none; align-items: center; gap: 14px; padding: 16px 18px; margin-bottom: 14px;
+      border-radius: 12px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.35);
+    }
+    .jobs-loading-banner.visible { display: flex; }
+    .skeleton-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; height: 190px; animation: pulse 1.4s ease-in-out infinite;
+    }
+    .skeleton-line { height: 12px; background: var(--panel-2); border-radius: 6px; margin-bottom: 10px; }
   </style>
 </head>
 <body>
@@ -300,6 +325,18 @@
             </select>
           </div>
         </div>
+      </div>
+      <div id="jobsLoadingBox" class="jobs-loading-banner">
+        <div class="spinner-lg"></div>
+        <div>
+          <strong style="color:var(--accent);">Scraping Jobs in Progress...</strong>
+          <div class="subtitle" id="jobsLoadingDetail">Fetching career pages &amp; job boards, parsing JDs, and extracting HR emails.</div>
+        </div>
+      </div>
+      <div id="jobsSkeletonGrid" class="jobs-grid" style="display:none; margin-bottom:16px;">
+        <div class="skeleton-card"><div class="skeleton-line" style="width:65%; height:16px;"></div><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:75%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line" style="width:70%; height:16px;"></div><div class="skeleton-line" style="width:35%;"></div><div class="skeleton-line" style="width:90%;"></div><div class="skeleton-line" style="width:60%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line" style="width:55%; height:16px;"></div><div class="skeleton-line" style="width:45%;"></div><div class="skeleton-line" style="width:80%;"></div><div class="skeleton-line" style="width:70%;"></div></div>
       </div>
       <div id="jobsContainer" class="jobs-grid"></div>
     </section>
@@ -829,9 +866,16 @@
 
       if (st.status === "running") {
         el("fetchBtn").disabled = true;
+        el("fetchBtn").innerHTML = `<span class="spinner"></span> Scraping Jobs...`;
+        el("jobsLoadingBox").classList.add("visible");
+        el("jobsSkeletonGrid").style.display = "grid";
+        el("jobsLoadingDetail").textContent = `Started at ${st.started_at} — discovering listings, analyzing JDs & emails...`;
         text.innerHTML = `<strong>Scraping in progress...</strong> Started at ${escapeHtml(st.started_at)}.`;
       } else if (st.status === "completed") {
         el("fetchBtn").disabled = false;
+        el("fetchBtn").textContent = "Fetch Jobs Now";
+        el("jobsLoadingBox").classList.remove("visible");
+        el("jobsSkeletonGrid").style.display = "none";
         clearInterval(pollTimer);
         const s = st.summary || {};
         text.innerHTML = `<strong>Scrape completed!</strong> Sources succeeded: ${s.sources_succeeded ?? 0}, Failed: ${s.sources_failed ?? 0}, Jobs found: ${s.jobs_found ?? 0}.`;
@@ -839,6 +883,9 @@
         await loadContacts();
       } else if (st.status === "error") {
         el("fetchBtn").disabled = false;
+        el("fetchBtn").textContent = "Fetch Jobs Now";
+        el("jobsLoadingBox").classList.remove("visible");
+        el("jobsSkeletonGrid").style.display = "none";
         clearInterval(pollTimer);
         text.innerHTML = `<strong style="color:var(--red);">Scrape error:</strong> ${escapeHtml(st.last_error)}`;
       }
@@ -1100,24 +1147,48 @@
       ].filter(([, arr]) => arr && arr.length);
 
       el("atsPreviewPane").innerHTML = `
-        <h2>${escapeHtml(p.full_name || "Candidate Name")}</h2>
-        <div>${escapeHtml(r.headline || "")}</div>
-        <div style="color:#475569; font-size:0.8rem;">${[p.email, p.phone, p.location, p.linkedin_url, p.github_url].filter(Boolean).map(escapeHtml).join(" | ")}</div>
-        ${r.summary ? `<h3>Professional Summary</h3><p>${escapeHtml(r.summary)}</p>` : ""}
-        ${skillRows.length ? `<h3>Technical Skills</h3>${skillRows.map(([k, v]) => `<div><strong>${k}:</strong> ${v.map(escapeHtml).join(", ")}</div>`).join("")}` : ""}
-        ${(r.experiences || []).length ? `<h3>Work Experience</h3>${r.experiences.map((e) => `
-          <div style="margin-bottom:8px;">
-            <strong>${escapeHtml(e.role_title)}</strong> - ${escapeHtml(e.company)} (${escapeHtml(e.start_date)} - ${e.current ? "Present" : escapeHtml(e.end_date)})
+        <div class="ats-header">
+          <h2>${escapeHtml(p.full_name || "Candidate Name")}</h2>
+          ${r.headline ? `<div style="color:#334155; font-size:0.92rem; margin-bottom:3px;">${escapeHtml(r.headline)}</div>` : ""}
+          <div style="color:#475569; font-size:0.8rem;">${[p.location, p.phone, p.email, p.linkedin_url, p.github_url, p.portfolio_url].filter(Boolean).map(escapeHtml).join(" &bull; ")}</div>
+        </div>
+        ${r.summary ? `<h3>Professional Summary</h3><p style="margin:0 0 6px;">${escapeHtml(r.summary)}</p>` : ""}
+        ${skillRows.length ? `<h3>Technical Skills</h3>${skillRows.map(([k, v]) => `<div style="margin-bottom:3px;"><strong>${k}:</strong> ${v.map(escapeHtml).join(", ")}</div>`).join("")}` : ""}
+        ${(r.experiences || []).length ? `<h3>Experience</h3>${r.experiences.map((e) => `
+          <div class="ats-item">
+            <div class="ats-row-head">
+              <strong>${escapeHtml(e.role_title)} &mdash; ${escapeHtml(e.company)}</strong>
+              <span class="ats-row-meta">${escapeHtml(e.start_date)} &ndash; ${e.current ? "Present" : escapeHtml(e.end_date)}</span>
+            </div>
+            ${e.location ? `<div style="color:#475569; font-size:0.8rem; font-style:italic;">${escapeHtml(e.location)}</div>` : ""}
             <ul>${(e.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
           </div>
         `).join("")}` : ""}
         ${(r.projects || []).length ? `<h3>Projects</h3>${r.projects.map((pr) => `
-          <div style="margin-bottom:6px;">
-            <strong>${escapeHtml(pr.title)}</strong> ${(pr.tech_stack || []).length ? `(${pr.tech_stack.map(escapeHtml).join(", ")})` : ""}
-            <div>${escapeHtml(pr.description || "")}</div>
+          <div class="ats-item">
+            <div class="ats-row-head">
+              <strong>${escapeHtml(pr.title)}</strong>
+              <span class="ats-row-meta">${(pr.tech_stack || []).map(escapeHtml).join(", ")}</span>
+            </div>
+            ${pr.description ? `<div>${escapeHtml(pr.description)}</div>` : ""}
+            ${(pr.bullets || []).length ? `<ul>${pr.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : ""}
           </div>
         `).join("")}` : ""}
-        ${(r.education || []).length ? `<h3>Education</h3>${r.education.map((ed) => `<div>${escapeHtml(ed.degree)} - ${escapeHtml(ed.institution)} (${escapeHtml(ed.start_date)} - ${escapeHtml(ed.end_date)})</div>`).join("")}` : ""}
+        ${(r.education || []).length ? `<h3>Education</h3>${r.education.map((ed) => `
+          <div class="ats-item">
+            <div class="ats-row-head">
+              <span><strong>${escapeHtml(ed.degree)}</strong> &mdash; ${escapeHtml(ed.institution)}</span>
+              <span class="ats-row-meta">${escapeHtml(ed.start_date)} &ndash; ${escapeHtml(ed.end_date)}</span>
+            </div>
+            ${ed.score ? `<div style="color:#475569; font-size:0.8rem;">Score: ${escapeHtml(ed.score)}</div>` : ""}
+          </div>
+        `).join("")}` : ""}
+        ${(r.certifications || []).length ? `<h3>Certifications</h3>${r.certifications.map((c) => `
+          <div class="ats-row-head" style="margin-bottom:4px;">
+            <span><strong>${escapeHtml(c.name)}</strong>${c.issuer ? ` &mdash; ${escapeHtml(c.issuer)}` : ""}</span>
+            <span class="ats-row-meta">${escapeHtml(c.date)}</span>
+          </div>
+        `).join("")}` : ""}
       `;
     }
 

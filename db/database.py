@@ -21,9 +21,13 @@ DEFAULT_USER_TOKEN = "local-dev-token"
 
 
 def get_db_path() -> Path:
-    """Return configured SQLite database path (overridable via CAREER_DB_PATH)."""
+    """Return configured SQLite database path (uses /tmp/output on Vercel)."""
     env_path = os.getenv("CAREER_DB_PATH")
-    return Path(env_path) if env_path else DEFAULT_DB_PATH
+    if env_path:
+        return Path(env_path)
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        return Path("/tmp/output/career_suite.db")
+    return DEFAULT_DB_PATH
 
 
 @contextmanager
