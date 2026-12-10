@@ -110,6 +110,19 @@ def init_db() -> None:
                 FOREIGN KEY (jd_id) REFERENCES parsed_jds(id),
                 FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id)
             );
+
+            CREATE TABLE IF NOT EXISTS company_rankings (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                company_name TEXT NOT NULL,
+                company_key TEXT NOT NULL,
+                company_level TEXT NOT NULL DEFAULT 'Tier 2 - Mid-Size',
+                rank_order INTEGER NOT NULL DEFAULT 50,
+                notes TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE(user_id, company_key),
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            );
             """
         )
 

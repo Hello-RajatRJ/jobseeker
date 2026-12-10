@@ -288,3 +288,35 @@ def test_vercel_entrypoint_and_tmp_db_path(monkeypatch) -> None:
     monkeypatch.delenv("CAREER_DB_PATH", raising=False)
     monkeypatch.setenv("VERCEL", "1")
     assert get_db_path() == Path("/tmp/output/career_suite.db")
+
+
+def test_company_rankings_and_levels_crud(tmp_path: Path, monkeypatch) -> None:
+    db_file = tmp_path / "test_rankings.db"
+    monkeypatch.setenv("CAREER_DB_PATH", str(db_file))
+    client = TestClient(app)
+
+    # Default seeded rankings load cleanly
+    list_res = client.get("/api/companies/rankings")
+    assert list_res.status_code == 200
+    data = list_res.json()
+    assert len(data["rankings"]) >= 6
+    assert "Dream Company" in data["levels"]
+
+    # Upsert custom company ranking
+    put_res = client.put(
+        "/api/companies/rankings",
+        json={
+            "company_name": "Zomato Labs",
+            "company_level": "Dream Company",
+            "rank_order": 1,
+            "notes": "Top target",
+        },
+    )
+    assert put_res.status_code == 200
+    created_id = put_res.json()["id"]
+    assert put_res.json()["company_level"] == "Dream Company"
+
+    # Delete ranking
+    del_res = client.delete(f"/api/companies/rankings/{created_id}")
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted"] is True

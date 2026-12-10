@@ -10,9 +10,13 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
+
+from db.database import get_current_user_id, init_db
+from routes.career_suite import router as career_suite_router
+from services.company_service import COMPANY_LEVELS, get_rankings_lookup, normalize_company_key
 
 from main import (
     DEFAULT_CONFIG_PATH,
@@ -25,9 +29,6 @@ from main import (
     run_pipeline,
     setup_logging,
 )
-
-from db.database import init_db
-from routes.career_suite import router as career_suite_router
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -157,7 +158,10 @@ async def get_jobs(
     skill_mode: str = Query(default="any"),
     work_mode: str | None = Query(default=None),
     source: str | None = Query(default=None),
+    company_level: str | None = Query(default=None),
+    sort_by: str = Query(default="default"),
     q: str | None = Query(default=None),
+    user_id: str = Depends(get_current_user_id),
 ) -> dict[str, Any]:
     """Return filtered job listings, summary stats, and available filter facets."""
     df = _read_jobs_df()
@@ -178,6 +182,7 @@ async def get_jobs(
                 "work_modes": [],
                 "sources": [],
                 "skills": [],
+                "company_levels": list(COMPANY_LEVELS),
             },
             "state_breakdown": [],
         }
@@ -204,6 +209,7 @@ async def get_jobs(
         "work_modes": sorted({w for w in df["work_mode"] if w}),
         "sources": sorted({s for s in df["source"] if s}),
         "skills": all_detected_skills,
+        "company_levels": list(COMPANY_LEVELS),
     }
 
     # State -> City -> Area breakdown
@@ -277,9 +283,24 @@ async def get_jobs(
         )
         filtered = filtered[mask]
 
+    rankings_map = get_rankings_lookup(user_id)
+    records = filtered.to_dict(orient="records")
+    for rec in records:
+        key = normalize_company_key(str(rec.get("company_name", "")))
+        rank_info = rankings_map.get(key)
+        rec["company_rank"] = int(rank_info["rank_order"]) if rank_info else None
+        rec["company_level"] = str(rank_info["company_level"]) if rank_info else "Unranked"
+
+    if company_level:
+        cl = company_level.strip().lower()
+        records = [r for r in records if str(r.get("company_level", "")).lower() == cl]
+
+    if sort_by == "rank":
+        records.sort(key=lambda r: (r["company_rank"] if r["company_rank"] is not None else 99999, str(r.get("company_name", ""))))
+
     return {
-        "jobs": filtered.to_dict(orient="records"),
-        "total": int(len(filtered)),
+        "jobs": records,
+        "total": int(len(records)),
         "stats": {
             "total_jobs": int(len(df)),
             "total_companies": int(df["company_name"].nunique()),

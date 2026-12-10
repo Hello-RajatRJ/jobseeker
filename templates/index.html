@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IT Career &amp; HR Contact Explorer</title>
+  <title>CareerPulse AI — IT Career &amp; HR Contact Explorer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10 21l5-5 4 4 7-8' stroke='%23fff' stroke-width='2.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='12' r='2.5' fill='%23fff'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0b1120;
@@ -194,18 +195,60 @@
       padding: 18px; height: 190px; animation: pulse 1.4s ease-in-out infinite;
     }
     .skeleton-line { height: 12px; background: var(--panel-2); border-radius: 6px; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-logo {
+      width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #6366f1, #0ea5e9);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+    }
+    .company-avatar {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.9rem; color: #fff; letter-spacing: 0.03em;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+    }
+    .job-head { display: flex; align-items: flex-start; gap: 12px; }
+    .plat-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+      background: var(--panel-2); border: 1px solid var(--border); color: #e2e8f0;
+    }
+    .plat-icon { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; font-size: 9px; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .kpi { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .kpi-icon {
+      width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(56, 189, 248, 0.1); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .tab-btn { display: inline-flex; align-items: center; gap: 7px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>IT Career &amp; HR Contact Explorer</h1>
-        <div class="subtitle">Browse live openings across every configured State, City &amp; IT Hub — or fetch fresh jobs from Career Pages.</div>
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            <path d="M7 13l3-3 3 3 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>CareerPulse AI <span style="font-weight:500; color:var(--accent); font-size:1.05rem;">&bull; IT Career &amp; HR Explorer</span></h1>
+          <div class="subtitle">Multi-platform job intelligence, verified HR emails &amp; zero-hallucination ATS resume studio.</div>
+        </div>
       </div>
       <div class="actions">
-        <a class="btn" href="/api/download/csv">Download CSV</a>
-        <a class="btn" href="/api/download/xlsx">Download 4-Sheet Excel</a>
+        <a class="btn" href="/api/download/csv">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download CSV
+        </a>
+        <a class="btn" href="/api/download/xlsx">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          Download 4-Sheet Excel
+        </a>
       </div>
     </header>
 
@@ -242,13 +285,13 @@
       </div>
       <div class="checkbox-row">
         <span style="color:var(--muted); font-weight:600;">Platforms:</span>
-        <label><input type="checkbox" class="platform-cb" value="careers" checked /> Career Pages</label>
-        <label><input type="checkbox" class="platform-cb" value="linkedin" checked /> LinkedIn</label>
-        <label><input type="checkbox" class="platform-cb" value="indeed" checked /> Indeed</label>
-        <label><input type="checkbox" class="platform-cb" value="naukri" checked /> Naukri</label>
-        <label><input type="checkbox" class="platform-cb" value="cutshort" checked /> Cutshort</label>
-        <label><input type="checkbox" class="platform-cb" value="internshala" checked /> Internshala</label>
-        <label><input type="checkbox" class="platform-cb" value="foundit" checked /> Foundit</label>
+        <label><input type="checkbox" class="platform-cb" value="careers" checked /> <span class="plat-icon" style="background:#0ea5e9;">C</span> Career Pages</label>
+        <label><input type="checkbox" class="platform-cb" value="linkedin" checked /> <span class="plat-icon" style="background:#0a66c2;">in</span> LinkedIn</label>
+        <label><input type="checkbox" class="platform-cb" value="indeed" checked /> <span class="plat-icon" style="background:#2164f3;">i</span> Indeed</label>
+        <label><input type="checkbox" class="platform-cb" value="naukri" checked /> <span class="plat-icon" style="background:#275df5;">N</span> Naukri</label>
+        <label><input type="checkbox" class="platform-cb" value="cutshort" checked /> <span class="plat-icon" style="background:#7c3aed;">Cs</span> Cutshort</label>
+        <label><input type="checkbox" class="platform-cb" value="internshala" checked /> <span class="plat-icon" style="background:#00a5ec;">I</span> Internshala</label>
+        <label><input type="checkbox" class="platform-cb" value="foundit" checked /> <span class="plat-icon" style="background:#6d28d9;">F</span> Foundit</label>
         <label style="margin-left:auto;"><input type="checkbox" id="allRolesToggle" /> Include All Roles (Ignore MERN/AI/Automation filter)</label>
       </div>
       <div id="scrapeStatusBanner" class="status-banner">
@@ -259,20 +302,54 @@
 
     <!-- KPIs -->
     <section class="kpis">
-      <div class="kpi"><div class="kpi-label">Total Active Jobs</div><div class="kpi-value" id="kpiJobs">0</div></div>
-      <div class="kpi"><div class="kpi-label">Companies Hiring</div><div class="kpi-value" id="kpiCompanies">0</div></div>
-      <div class="kpi"><div class="kpi-label">States Covered</div><div class="kpi-value" id="kpiStates">0</div></div>
-      <div class="kpi"><div class="kpi-label">Verified HR / Career Emails</div><div class="kpi-value" id="kpiEmails">0</div></div>
+      <div class="kpi">
+        <div><div class="kpi-label">Total Active Jobs</div><div class="kpi-value" id="kpiJobs">0</div></div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+      </div>
+      <div class="kpi">
+        <div><div class="kpi-label">Companies Hiring</div><div class="kpi-value" id="kpiCompanies">0</div></div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
+      </div>
+      <div class="kpi">
+        <div><div class="kpi-label">States Covered</div><div class="kpi-value" id="kpiStates">0</div></div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+      </div>
+      <div class="kpi">
+        <div><div class="kpi-label">Verified HR / Career Emails</div><div class="kpi-value" id="kpiEmails">0</div></div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+      </div>
     </section>
 
     <!-- Tabs -->
     <div class="tabs" style="flex-wrap:wrap;">
-      <button class="tab-btn active" data-tab="jobsTab">All Jobs</button>
-      <button class="tab-btn" data-tab="statesTab">By State &amp; Area</button>
-      <button class="tab-btn" data-tab="contactsTab">HR Contact Directory</button>
-      <button class="tab-btn" data-tab="profileTab">CV Maker &amp; Profile</button>
-      <button class="tab-btn" data-tab="studioTab">AI Resume Studio</button>
-      <button class="tab-btn" data-tab="appsTab">Applications Tracker</button>
+      <button class="tab-btn active" data-tab="jobsTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        All Jobs
+      </button>
+      <button class="tab-btn" data-tab="statesTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        By State &amp; Area
+      </button>
+      <button class="tab-btn" data-tab="contactsTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        HR Contact Directory
+      </button>
+      <button class="tab-btn" data-tab="profileTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        CV Maker &amp; Profile
+      </button>
+      <button class="tab-btn" data-tab="studioTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        AI Resume Studio
+      </button>
+      <button class="tab-btn" data-tab="appsTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Applications Tracker
+      </button>
+      <button class="tab-btn" data-tab="rankingsTab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Company Rankings
+      </button>
     </div>
 
     <!-- Tab 1: All Jobs -->
@@ -322,6 +399,17 @@
             <select id="filterSkillMode">
               <option value="any">Match ANY selected skill (OR)</option>
               <option value="all">Match ALL selected skills (AND)</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterLevel">Company Level</label>
+            <select id="filterLevel"><option value="">All Levels</option></select>
+          </div>
+          <div>
+            <label for="sortJobsBy">Sort By</label>
+            <select id="sortJobsBy">
+              <option value="default">Default (State / City)</option>
+              <option value="rank">Company Rank (#1 First)</option>
             </select>
           </div>
         </div>
@@ -570,6 +658,49 @@
         </table>
       </div>
     </section>
+
+    <!-- Tab 7: Company Rankings & Levels Manager -->
+    <section id="rankingsTab" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="section-title">Manage Company Rankings &amp; Levels</div>
+        <div class="subtitle" style="margin-bottom:12px;">Prioritize target employers by assigning Rank (#1 = highest priority) and Company Level/Tier. Jobs automatically inherit these badges.</div>
+        <div class="grid-form">
+          <div>
+            <label for="rankCompanyName">Company Name</label>
+            <input id="rankCompanyName" type="text" placeholder="e.g. Net Solutions" />
+          </div>
+          <div>
+            <label for="rankCompanyLevel">Company Level / Tier</label>
+            <select id="rankCompanyLevel"></select>
+          </div>
+          <div>
+            <label for="rankOrderInput">Priority Rank (#1 = Top)</label>
+            <input id="rankOrderInput" type="text" value="1" placeholder="1" />
+          </div>
+          <div>
+            <label for="rankNotesInput">Notes (Optional)</label>
+            <input id="rankNotesInput" type="text" placeholder="e.g. Great MERN stack &amp; work culture" />
+          </div>
+          <div>
+            <button id="saveRankingBtn" class="btn btn-primary" type="button" style="width:100%; justify-content:center;">Save Ranking</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Company</th>
+              <th>Level / Tier</th>
+              <th>Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rankingsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <!-- Full JD Modal -->
@@ -668,6 +799,8 @@
       if (el("filterArea").value) params.set("area", el("filterArea").value);
       if (el("filterMode").value) params.set("work_mode", el("filterMode").value);
       if (el("filterSource").value) params.set("source", el("filterSource").value);
+      if (el("filterLevel").value) params.set("company_level", el("filterLevel").value);
+      if (el("sortJobsBy").value) params.set("sort_by", el("sortJobsBy").value);
       const selectedSkills = [
         el("filterSkill1").value,
         el("filterSkill2").value,
@@ -693,6 +826,7 @@
       populateSelect(el("filterArea"), data.facets.areas, "All Areas");
       populateSelect(el("filterMode"), data.facets.work_modes, "All Modes");
       populateSelect(el("filterSource"), data.facets.sources, "All Sources");
+      populateSelect(el("filterLevel"), data.facets.company_levels || [], "All Levels");
       const skillChoices = [...new Set([...(configData.skills || []), ...(data.facets.skills || [])])].sort();
       populateSelect(el("filterSkill1"), skillChoices, "Any Skill");
       populateSelect(el("filterSkill2"), skillChoices, "Any Skill");
@@ -700,6 +834,35 @@
 
       renderJobs(currentJobs);
       renderStateBreakdown(data.state_breakdown || []);
+    }
+
+    const AVATAR_PALETTE = [
+      "linear-gradient(135deg,#6366f1,#3b82f6)",
+      "linear-gradient(135deg,#0ea5e9,#14b8a6)",
+      "linear-gradient(135deg,#8b5cf6,#ec4899)",
+      "linear-gradient(135deg,#f59e0b,#ef4444)",
+      "linear-gradient(135deg,#10b981,#059669)",
+    ];
+
+    function companyAvatarHtml(name) {
+      const words = String(name || "C").trim().split(/\s+/);
+      const initials = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : words[0].slice(0, 2).toUpperCase();
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % AVATAR_PALETTE.length;
+      return `<div class="company-avatar" style="background:${AVATAR_PALETTE[Math.abs(hash)]};">${escapeHtml(initials)}</div>`;
+    }
+
+    function platformBadgeHtml(source) {
+      const s = String(source || "Company Career Page");
+      const low = s.toLowerCase();
+      let bg = "#0ea5e9", code = "C";
+      if (low.includes("linkedin")) { bg = "#0a66c2"; code = "in"; }
+      else if (low.includes("indeed")) { bg = "#2164f3"; code = "i"; }
+      else if (low.includes("naukri")) { bg = "#275df5"; code = "N"; }
+      else if (low.includes("cutshort")) { bg = "#7c3aed"; code = "Cs"; }
+      else if (low.includes("internshala")) { bg = "#00a5ec"; code = "I"; }
+      else if (low.includes("foundit")) { bg = "#6d28d9"; code = "F"; }
+      return `<span class="plat-pill"><span class="plat-icon" style="background:${bg};">${code}</span>${escapeHtml(s)}</span>`;
     }
 
     function renderJobs(jobs) {
@@ -721,13 +884,20 @@
         return `
           <article class="job-card">
             <div>
-              <h3 class="job-title">${escapeHtml(job.job_title)}</h3>
-              <div class="company-name">${escapeHtml(job.company_name)}</div>
+              <div class="job-head">
+                ${companyAvatarHtml(job.company_name)}
+                <div>
+                  <h3 class="job-title">${escapeHtml(job.job_title)}</h3>
+                  <div class="company-name">${escapeHtml(job.company_name)}</div>
+                </div>
+              </div>
               <div class="badges">
+                ${job.company_rank ? `<span class="badge" style="border-color:rgba(245,158,11,0.5); color:#fcd34d; font-weight:700;">Rank #${escapeHtml(job.company_rank)}</span>` : ""}
+                ${job.company_level && job.company_level !== "Unranked" ? `<span class="badge" style="border-color:rgba(99,102,241,0.45); color:#c7d2fe;">${escapeHtml(job.company_level)}</span>` : ""}
                 <span class="badge badge-loc">${escapeHtml(job.state)} &bull; ${escapeHtml(job.city)} &bull; ${escapeHtml(job.area)}</span>
                 <span class="badge badge-mode">${escapeHtml(job.work_mode || "Onsite")}</span>
                 <span class="badge">${escapeHtml(job.experience_extracted || "Not Specified")}</span>
-                <span class="badge">${escapeHtml(job.source)}</span>
+                ${platformBadgeHtml(job.source)}
               </div>
               <div class="badges">
                 ${skills.slice(0, 6).map((s) => `<span class="badge badge-skill">${escapeHtml(s)}</span>`).join("")}
@@ -1336,7 +1506,89 @@
       }
     }
 
+    // ---------------- Company Rankings & Levels ----------------
+    let currentRankings = [];
+
+    async function loadRankings() {
+      const res = await fetch("/api/companies/rankings");
+      const data = await res.json();
+      currentRankings = data.rankings || [];
+      populateSelect(el("rankCompanyLevel"), data.levels || [], "Select Level");
+      if (!el("rankCompanyLevel").value && data.levels?.length) {
+        el("rankCompanyLevel").value = data.levels[1] || data.levels[0];
+      }
+
+      const tbody = el("rankingsTableBody");
+      if (!currentRankings.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No company rankings saved yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = currentRankings.map((r, idx) => `
+        <tr>
+          <td><strong style="color:#fcd34d;">#${escapeHtml(r.rank_order)}</strong></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+              ${companyAvatarHtml(r.company_name)}
+              <strong>${escapeHtml(r.company_name)}</strong>
+            </div>
+          </td>
+          <td><span class="badge badge-skill">${escapeHtml(r.company_level)}</span></td>
+          <td style="color:var(--muted);">${escapeHtml(r.notes || "-")}</td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn" style="padding:4px 9px; font-size:0.75rem;" onclick="editRankingRow(${idx})">Edit</button>
+            <button class="btn" style="padding:4px 9px; font-size:0.75rem; border-color:rgba(239,68,68,0.45); color:#fca5a5;" onclick="deleteRankingRow('${escapeHtml(r.id)}')">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    window.editRankingRow = function(idx) {
+      const r = currentRankings[idx];
+      if (!r) return;
+      el("rankCompanyName").value = r.company_name;
+      el("rankCompanyLevel").value = r.company_level;
+      el("rankOrderInput").value = r.rank_order;
+      el("rankNotesInput").value = r.notes || "";
+      el("rankCompanyName").focus();
+    };
+
+    window.deleteRankingRow = async function(id) {
+      await fetch(`/api/companies/rankings/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadRankings();
+      await loadJobs();
+    };
+
+    async function saveRanking() {
+      const company_name = el("rankCompanyName").value.trim();
+      if (!company_name) {
+        alert("Please enter a company name.");
+        return;
+      }
+      const rank_order = Math.max(1, parseInt(el("rankOrderInput").value, 10) || 10);
+      const payload = {
+        company_name,
+        company_level: el("rankCompanyLevel").value || "Tier 2 - Mid-Size / Product",
+        rank_order,
+        notes: el("rankNotesInput").value.trim(),
+      };
+      const res = await fetch("/api/companies/rankings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Failed to save ranking.");
+        return;
+      }
+      el("rankCompanyName").value = "";
+      el("rankNotesInput").value = "";
+      await loadRankings();
+      await loadJobs();
+    }
+
     // Event wiring
+    el("saveRankingBtn").addEventListener("click", saveRanking);
     el("uploadCvBtn").addEventListener("click", uploadExistingCv);
     el("saveProfileBtn").addEventListener("click", saveProfile);
     el("analyzeJdBtn").addEventListener("click", analyzeJdAndMatch);
@@ -1352,7 +1604,7 @@
     el("fetchState").addEventListener("change", updateFetchCityOptions);
     el("fetchCity").addEventListener("change", updateFetchAreaOptions);
     el("fetchBtn").addEventListener("click", triggerScrape);
-    ["filterState", "filterCity", "filterArea", "filterMode", "filterSource", "filterSkill1", "filterSkill2", "filterSkill3", "filterSkillMode"].forEach((id) => {
+    ["filterState", "filterCity", "filterArea", "filterMode", "filterSource", "filterSkill1", "filterSkill2", "filterSkill3", "filterSkillMode", "filterLevel", "sortJobsBy"].forEach((id) => {
       el(id).addEventListener("change", loadJobs);
     });
     el("searchInput").addEventListener("input", () => {
@@ -1379,6 +1631,7 @@
       await loadContacts();
       await loadProfile();
       await loadApplications();
+      await loadRankings();
       await pollStatus();
     })();
   </script>

@@ -16,6 +16,13 @@ from services.application_service import (
     submit_application,
     update_application_status,
 )
+from services.company_service import (
+    COMPANY_LEVELS,
+    CompanyRankingRequest,
+    delete_company_ranking,
+    list_company_rankings,
+    upsert_company_ranking,
+)
 from services.cv_parser import extract_text_from_upload, parse_cv_to_master_profile
 from services.jd_service import get_parsed_jd, ingest_and_parse_jd
 from services.matching_service import compute_match_report
@@ -263,3 +270,36 @@ async def read_application(
     if rec is None:
         raise HTTPException(status_code=404, detail="Application not found.")
     return rec
+
+
+@router.get("/companies/rankings")
+async def get_company_rankings(
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """List managed company rankings and levels for the authenticated user."""
+    rankings = list_company_rankings(user_id)
+    return {"rankings": rankings, "levels": list(COMPANY_LEVELS)}
+
+
+@router.put("/companies/rankings")
+async def save_company_ranking(
+    req: CompanyRankingRequest,
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """Create or update a company ranking and level."""
+    try:
+        return upsert_company_ranking(user_id, req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/companies/rankings/{ranking_id}")
+async def remove_company_ranking(
+    ranking_id: str,
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """Delete a company ranking entry."""
+    deleted = delete_company_ranking(user_id, ranking_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Company ranking not found.")
+    return {"deleted": True, "id": ranking_id}
