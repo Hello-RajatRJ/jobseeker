@@ -252,6 +252,53 @@
       </div>
     </header>
 
+    <!-- Live Job Discovery Panel -->
+    <section class="card">
+      <div class="section-title">Sync Live Jobs From Career Pages &amp; Job Boards</div>
+      <div class="grid-form">
+        <div>
+          <label for="fetchState">State</label>
+          <select id="fetchState"><option value="">All States</option></select>
+        </div>
+        <div>
+          <label for="fetchCity">City</label>
+          <select id="fetchCity"><option value="">All Cities</option></select>
+        </div>
+        <div>
+          <label for="fetchArea">Area / IT Hub</label>
+          <select id="fetchArea"><option value="">All Areas</option></select>
+        </div>
+        <div>
+          <label for="fetchCompany">Company (Optional)</label>
+          <select id="fetchCompany"><option value="">All Configured Companies</option></select>
+        </div>
+        <div>
+          <label for="fetchSkill">Skill Filter (Optional)</label>
+          <input id="fetchSkill" type="text" list="skillsDatalist" placeholder="e.g. React, MERN, n8n" />
+          <datalist id="skillsDatalist"></datalist>
+        </div>
+        <div>
+          <button id="fetchBtn" class="btn btn-primary" style="width:100%; justify-content:center;">
+            Fetch Jobs Now
+          </button>
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <span style="color:var(--muted); font-weight:600;">Platforms:</span>
+        <label><input type="checkbox" class="platform-cb" value="careers" checked /> <span class="plat-icon" style="background:#0ea5e9;">C</span> Career Pages</label>
+        <label><input type="checkbox" class="platform-cb" value="linkedin" checked /> <span class="plat-icon" style="background:#0a66c2;">in</span> LinkedIn</label>
+        <label><input type="checkbox" class="platform-cb" value="indeed" checked /> <span class="plat-icon" style="background:#2164f3;">i</span> Indeed</label>
+        <label><input type="checkbox" class="platform-cb" value="naukri" checked /> <span class="plat-icon" style="background:#275df5;">N</span> Naukri</label>
+        <label><input type="checkbox" class="platform-cb" value="cutshort" checked /> <span class="plat-icon" style="background:#7c3aed;">Cs</span> Cutshort</label>
+        <label><input type="checkbox" class="platform-cb" value="internshala" checked /> <span class="plat-icon" style="background:#00a5ec;">I</span> Internshala</label>
+        <label><input type="checkbox" class="platform-cb" value="foundit" checked /> <span class="plat-icon" style="background:#6d28d9;">F</span> Foundit</label>
+        <label style="margin-left:auto;"><input type="checkbox" id="allRolesToggle" /> Include All Roles (Ignore MERN/AI/Automation filter)</label>
+      </div>
+      <div id="syncStatusBanner" class="status-banner">
+        <div id="syncStatusText">Ready.</div>
+      </div>
+    </section>
+
     <!-- KPIs -->
     <section class="kpis">
       <div class="kpi">
@@ -365,6 +412,18 @@
             </select>
           </div>
         </div>
+      </div>
+      <div id="jobsLoadingBox" class="jobs-loading-banner">
+        <div class="spinner-lg"></div>
+        <div>
+          <strong style="color:var(--accent);">Fetching Live Jobs...</strong>
+          <div class="subtitle" id="jobsLoadingDetail">Discovering openings across selected career pages &amp; job boards.</div>
+        </div>
+      </div>
+      <div id="jobsSkeletonGrid" class="jobs-grid" style="display:none; margin-bottom:16px;">
+        <div class="skeleton-card"><div class="skeleton-line" style="width:65%; height:16px;"></div><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:75%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line" style="width:70%; height:16px;"></div><div class="skeleton-line" style="width:35%;"></div><div class="skeleton-line" style="width:90%;"></div><div class="skeleton-line" style="width:60%;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line" style="width:55%; height:16px;"></div><div class="skeleton-line" style="width:45%;"></div><div class="skeleton-line" style="width:80%;"></div><div class="skeleton-line" style="width:70%;"></div></div>
       </div>
       <div id="jobsContainer" class="jobs-grid"></div>
     </section>
@@ -687,6 +746,49 @@
     async function loadConfig() {
       const res = await fetch("/api/config");
       configData = await res.json();
+
+      const states = configData.locations.map((s) => s.state);
+      populateSelect(el("fetchState"), states, "All States");
+      updateFetchCityOptions();
+
+      const companyNames = configData.companies.filter((c) => c.enabled).map((c) => c.name);
+      populateSelect(el("fetchCompany"), companyNames, "All Configured Companies");
+
+      const dl = el("skillsDatalist");
+      dl.innerHTML = "";
+      configData.skills.forEach((sk) => {
+        const opt = document.createElement("option");
+        opt.value = sk;
+        dl.appendChild(opt);
+      });
+    }
+
+    function updateFetchCityOptions() {
+      const selectedState = el("fetchState").value;
+      const cities = [];
+      configData.locations.forEach((s) => {
+        if (!selectedState || s.state === selectedState) {
+          s.cities.forEach((c) => cities.push(c.city));
+        }
+      });
+      populateSelect(el("fetchCity"), [...new Set(cities)], "All Cities");
+      updateFetchAreaOptions();
+    }
+
+    function updateFetchAreaOptions() {
+      const selectedState = el("fetchState").value;
+      const selectedCity = el("fetchCity").value;
+      const areas = [];
+      configData.locations.forEach((s) => {
+        if (!selectedState || s.state === selectedState) {
+          s.cities.forEach((c) => {
+            if (!selectedCity || c.city === selectedCity) {
+              c.areas.forEach((a) => areas.push(a.name));
+            }
+          });
+        }
+      });
+      populateSelect(el("fetchArea"), [...new Set(areas)], "All Areas");
     }
 
     async function loadJobs() {
@@ -889,6 +991,82 @@
       el("modalJdBody").textContent = job.full_job_description || job.jd_summary || "No full JD text extracted for this listing.";
       el("jdModal").classList.add("open");
     };
+
+    async function triggerJobSync() {
+      const platforms = [...document.querySelectorAll(".platform-cb:checked")].map((cb) => cb.value);
+      if (!platforms.length) {
+        alert("Please select at least one platform to fetch from.");
+        return;
+      }
+      el("fetchBtn").disabled = true;
+      const payload = {
+        state: el("fetchState").value || null,
+        city: el("fetchCity").value || null,
+        area: el("fetchArea").value || null,
+        company: el("fetchCompany").value || null,
+        skill: el("fetchSkill").value.trim() || null,
+        platforms,
+        all_roles: el("allRolesToggle").checked,
+      };
+      const res = await fetch("/api/scrape", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Failed to start job sync.");
+        el("fetchBtn").disabled = false;
+        return;
+      }
+      startPollingStatus();
+    }
+
+    function startPollingStatus() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollStatus();
+      pollTimer = setInterval(pollStatus, 2500);
+    }
+
+    async function pollStatus() {
+      const res = await fetch("/api/scrape/status");
+      const st = await res.json();
+      const banner = el("syncStatusBanner");
+      const text = el("syncStatusText");
+
+      if (st.status === "idle") {
+        banner.classList.remove("visible");
+        el("fetchBtn").disabled = false;
+        return;
+      }
+
+      banner.classList.add("visible");
+      if (st.status === "running") {
+        el("fetchBtn").disabled = true;
+        el("fetchBtn").innerHTML = `<span class="spinner"></span> Fetching Jobs...`;
+        el("jobsLoadingBox").classList.add("visible");
+        el("jobsSkeletonGrid").style.display = "grid";
+        el("jobsLoadingDetail").textContent = `Started at ${st.started_at} — discovering openings & HR contacts...`;
+        text.innerHTML = `<strong>Job sync in progress...</strong> Started at ${escapeHtml(st.started_at)}.`;
+      } else if (st.status === "completed") {
+        el("fetchBtn").disabled = false;
+        el("fetchBtn").textContent = "Fetch Jobs Now";
+        el("jobsLoadingBox").classList.remove("visible");
+        el("jobsSkeletonGrid").style.display = "none";
+        clearInterval(pollTimer);
+        const s = st.summary || {};
+        text.innerHTML = `<strong>Job sync completed!</strong> Sources updated: ${s.sources_succeeded ?? 0}, Jobs found: ${s.jobs_found ?? 0}.`;
+        await loadJobs();
+        await loadContacts();
+      } else if (st.status === "error") {
+        el("fetchBtn").disabled = false;
+        el("fetchBtn").textContent = "Fetch Jobs Now";
+        el("jobsLoadingBox").classList.remove("visible");
+        el("jobsSkeletonGrid").style.display = "none";
+        clearInterval(pollTimer);
+        text.innerHTML = `<strong style="color:var(--red);">Sync error:</strong> ${escapeHtml(st.last_error)}`;
+      }
+    }
 
     // ---------------- Career Suite State & Functions ----------------
     let masterProfile = null;
@@ -1430,6 +1608,9 @@
       el("atsPreviewPane").style.display = diffMode ? "none" : "block";
       el("diffPreviewPane").style.display = diffMode ? "block" : "none";
     });
+    el("fetchState").addEventListener("change", updateFetchCityOptions);
+    el("fetchCity").addEventListener("change", updateFetchAreaOptions);
+    el("fetchBtn").addEventListener("click", triggerJobSync);
     ["filterState", "filterCity", "filterArea", "filterMode", "filterSource", "filterSkill1", "filterSkill2", "filterSkill3", "filterSkillMode", "filterLevel", "sortJobsBy"].forEach((id) => {
       el(id).addEventListener("change", loadJobs);
     });
@@ -1458,6 +1639,7 @@
       await loadProfile();
       await loadApplications();
       await loadRankings();
+      await pollStatus();
     })();
   </script>
 </body>
