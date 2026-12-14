@@ -8,7 +8,7 @@ import json
 import logging
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 try:
     from playwright.async_api import async_playwright
@@ -35,6 +35,8 @@ ALL_PLATFORMS: tuple[str, ...] = (
     "cutshort",
     "internshala",
     "foundit",
+    "remotive",
+    "arbeitnow",
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -206,6 +208,7 @@ async def run_pipeline(
     skip_linkedin: bool = False,
     linkedin_only: bool = False,
     platforms: list[str] | None = None,
+    on_progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[ScrapeResult]:
     """Execute Company Career and Public LinkedIn scrapers concurrently and export results."""
     logger = logging.getLogger("orchestrator")
@@ -265,18 +268,29 @@ async def run_pipeline(
         p for p in ("indeed", "naukri", "cutshort", "internshala", "foundit")
         if p in active_platforms
     ]
+    global_json_platforms = [
+        p for p in ("remotive", "arbeitnow")
+        if p in active_platforms
+    ]
     if company_filter or not ({"linkedin", *board_platforms} & active_platforms):
         location_targets = []
     elif not state_filter and not city_filter and not area_filter:
-        # No location selected: fetch Pan-India + Global/International Remote jobs cleanly
+        # No location selected: fetch major Indian IT hubs + Pan-India + Global Remote
         location_targets = [
+            ("Karnataka", "Bengaluru", ["Whitefield", "Electronic City"]),
+            ("Telangana", "Hyderabad", ["HITEC City", "Gachibowli"]),
+            ("Maharashtra", "Pune", ["Hinjewadi IT Park", "Kharadi"]),
+            ("Maharashtra", "Mumbai", ["Andheri & SEEPZ", "Powai"]),
+            ("Uttar Pradesh", "Noida", ["Sector 62", "Sector 125 & 126"]),
+            ("Gujarat", "Ahmedabad", ["SG Highway", "Science City"]),
+            ("Punjab", "Mohali", ["Phase 8B", "Sector 82 IT City"]),
             ("India", "India", ["Pan-India"]),
             ("Global", "Remote", ["Worldwide / International Remote"]),
         ]
     else:
         location_targets = filter_location_targets(location_data, state_filter, city_filter, area_filter)
 
-    if not enabled_companies and not location_targets:
+    if not enabled_companies and not location_targets and not global_json_platforms:
         logger.warning("No matching companies or job-board location targets found.")
         export_results([], output_dir)
         return []
@@ -293,12 +307,46 @@ async def run_pipeline(
 
     linkedin_keywords = " ".join(skill_list) if skill_list else "MERN MEAN Fullstack Agentic AI Automation"
     results: list[ScrapeResult] = []
+    streamed_jobs: list[JobListing] = []
+
+    def _filter_skill_jobs(raw_list: list[JobListing]) -> list[JobListing]:
+        if not skill_list:
+            return raw_list
+        skill_lowers = [s.lower() for s in skill_list]
+        return [
+            j
+            for j in raw_list
+            if any(
+                sk in j.skills_detected.lower()
+                or sk in j.job_title.lower()
+                or sk in j.full_job_description.lower()
+                for sk in skill_lowers
+            )
+        ]
 
     async def _run_with_browser(browser_instance) -> list[ScrapeResult]:
         tasks = [
             run_company_scraper(company, settings, semaphore, browser_instance, skills, location_data)
             for company in enabled_companies
         ]
+        # Run global public JSON APIs once (fast high-volume remote jobs)
+        for gp in global_json_platforms:
+            if not state_filter or state_filter.strip().lower() in {"global", "remote"}:
+                tasks.append(
+                    run_job_board_scrape(
+                        platform=gp,
+                        state="Global",
+                        city="Remote",
+                        areas=["Worldwide / International Remote"],
+                        keywords=linkedin_keywords,
+                        settings=settings,
+                        semaphore=semaphore,
+                        browser=browser_instance,
+                        skills=skills,
+                        location_data=location_data,
+                    )
+                )
+
         for state_name, city_name, areas in location_targets:
             if "linkedin" in active_platforms:
                 tasks.append(
@@ -330,7 +378,32 @@ async def run_pipeline(
                             location_data=location_data,
                         )
                     )
-        return await asyncio.gather(*tasks)
+
+        total_tasks = len(tasks)
+        done_count = 0
+        collected_results: list[ScrapeResult] = []
+        if on_progress:
+            on_progress({"sources_done": 0, "sources_total": total_tasks, "jobs_found_so_far": 0, "latest_source": ""})
+
+        for coro in asyncio.as_completed(tasks):
+            res = await coro
+            done_count += 1
+            collected_results.append(res)
+            if res.success and res.jobs:
+                streamed_jobs.extend(_filter_skill_jobs(res.jobs))
+                # Real-time incremental export so frontend immediately sees new jobs!
+                try:
+                    export_results(streamed_jobs, output_dir, scrape_results=collected_results)
+                except Exception as exp_exc:
+                    logger.debug("Incremental export skipped: %s", exp_exc)
+            if on_progress:
+                on_progress({
+                    "sources_done": done_count,
+                    "sources_total": total_tasks,
+                    "jobs_found_so_far": len(streamed_jobs),
+                    "latest_source": f"{res.company_name} ({len(res.jobs)})",
+                })
+        return collected_results
 
     if async_playwright is None:
         logger.warning("Playwright is not installed; running in httpx static mode.")

@@ -128,35 +128,49 @@ class LinkedInPublicScraper(BaseScraper):
         location_query: str,
         default_area: str,
     ) -> list[JobListing]:
-        """Fetch logged-out public LinkedIn job cards via guest API or Playwright."""
-        params = f"?keywords={quote_plus(self.keywords)}&location={quote_plus(location_query)}&start=0"
-        guest_url = f"{LINKEDIN_GUEST_SEARCH_URL}{params}"
+        """Fetch multiple pages of logged-out public LinkedIn job cards."""
+        all_cards: list[JobListing] = []
+        seen_urls: set[str] = set()
 
-        await self.polite_delay(multiplier=0.7)
-        html = ""
-        try:
-            soup = await self.fetch_static_html(guest_url)
-            html = str(soup)
-        except Exception as exc:
-            self.logger.debug("LinkedIn guest API fetch failed (%s); trying Playwright.", exc)
-            if self.browser is not None:
-                public_url = f"{LINKEDIN_PUBLIC_SEARCH_URL}{params}"
-                try:
-                    context, page = await self.open_page(public_url)
+        for start in (0, 25, 50):
+            params = f"?keywords={quote_plus(self.keywords)}&location={quote_plus(location_query)}&start={start}"
+            guest_url = f"{LINKEDIN_GUEST_SEARCH_URL}{params}"
+
+            await self.polite_delay(multiplier=0.5)
+            html = ""
+            try:
+                soup = await self.fetch_static_html(guest_url)
+                html = str(soup)
+            except Exception as exc:
+                self.logger.debug("LinkedIn guest API fetch failed (%s); trying Playwright.", exc)
+                if self.browser is not None and start == 0:
+                    public_url = f"{LINKEDIN_PUBLIC_SEARCH_URL}{params}"
                     try:
-                        await self.auto_scroll(page, max_scrolls=3)
-                        html = await page.content()
-                    finally:
-                        await context.close()
-                except Exception as pw_exc:
-                    self.logger.warning(
-                        "LinkedIn public search failed for '%s': %s",
-                        location_query,
-                        pw_exc,
-                    )
-                    return []
+                        context, page = await self.open_page(public_url)
+                        try:
+                            await self.auto_scroll(page, max_scrolls=3)
+                            html = await page.content()
+                        finally:
+                            await context.close()
+                    except Exception as pw_exc:
+                        self.logger.warning(
+                            "LinkedIn public search failed for '%s': %s",
+                            location_query,
+                            pw_exc,
+                        )
+                        break
 
-        return self.parse_linkedin_search_html(html, default_area=default_area)
+            page_cards = self.parse_linkedin_search_html(html, default_area=default_area)
+            if not page_cards:
+                break
+            for card in page_cards:
+                if card.apply_url not in seen_urls:
+                    seen_urls.add(card.apply_url)
+                    all_cards.append(card)
+            if len(all_cards) >= self.settings.max_detail_pages_per_source:
+                break
+
+        return all_cards
 
     def parse_linkedin_search_html(self, html: str, default_area: str = "Not Specified") -> list[JobListing]:
         """Parse public LinkedIn job cards from HTML."""

@@ -50,6 +50,10 @@ _scrape_state: dict[str, Any] = {
     "finished_at": None,
     "last_error": None,
     "summary": None,
+    "sources_done": 0,
+    "sources_total": 0,
+    "jobs_found_so_far": 0,
+    "latest_source": "",
 }
 
 
@@ -352,6 +356,7 @@ def _execute_pipeline_sync(req: ScrapeRequest) -> list[Any]:
             all_roles=req.all_roles,
             skip_linkedin=req.skip_linkedin,
             platforms=req.platforms,
+            on_progress=lambda prog: _scrape_state.update(prog),
         )
     )
 
@@ -388,6 +393,10 @@ async def trigger_scrape(req: ScrapeRequest) -> dict[str, Any]:
         _scrape_state["finished_at"] = None
         _scrape_state["last_error"] = None
         _scrape_state["summary"] = None
+        _scrape_state["sources_done"] = 0
+        _scrape_state["sources_total"] = 0
+        _scrape_state["jobs_found_so_far"] = 0
+        _scrape_state["latest_source"] = ""
         if IS_VERCEL:
             await _run_scrape_task(req)
         else:

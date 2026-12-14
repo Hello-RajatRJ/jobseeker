@@ -75,7 +75,7 @@ class ScraperSettings:
     min_delay_seconds: float = 2.0
     max_delay_seconds: float = 5.0
     page_timeout_ms: int = 30000
-    max_detail_pages_per_source: int = 15
+    max_detail_pages_per_source: int = 60
     filter_by_role: bool = True
     target_role_keywords: list[str] = field(
         default_factory=lambda: [

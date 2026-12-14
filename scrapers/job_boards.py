@@ -8,6 +8,7 @@ import re
 from typing import Any
 from urllib.parse import quote_plus
 
+import httpx
 from bs4 import BeautifulSoup
 from playwright.async_api import Browser
 
@@ -408,12 +409,99 @@ class FounditPublicScraper(BaseJobBoardScraper):
         return jobs
 
 
+class RemotivePublicScraper(BaseJobBoardScraper):
+    """High-volume public Remotive Remote Jobs JSON API scraper."""
+
+    SOURCE_NAME = "Remotive"
+
+    async def scrape(self) -> list[JobListing]:
+        url = "https://remotive.com/api/remote-jobs?category=software-dev&limit=100"
+        try:
+            async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
+                resp = await client.get(url)
+                resp.raise_for_status()
+                data = resp.json()
+        except Exception as exc:
+            self.logger.debug("Remotive API failed: %s", exc)
+            return []
+
+        jobs: list[JobListing] = []
+        for item in data.get("jobs", []):
+            title = str(item.get("title") or "").strip()
+            company = str(item.get("company_name") or "").strip()
+            apply_url = str(item.get("url") or "").strip()
+            if not title or not company or not apply_url:
+                continue
+            loc = str(item.get("candidate_required_location") or "Worldwide Remote").strip()
+            desc_html = str(item.get("description") or "")
+            job = JobListing(
+                company_name=company,
+                job_title=title,
+                state="Global",
+                city="Remote",
+                area="Worldwide / International Remote",
+                work_mode="Remote",
+                location=f"Remote ({loc})",
+                apply_url=apply_url,
+                source="Remotive",
+            )
+            self.enrich_job_from_jd(job, desc_html, jd_html=desc_html, allow_external_org_domains=True)
+            jobs.append(job)
+        return jobs
+
+
+class ArbeitnowPublicScraper(BaseJobBoardScraper):
+    """High-volume public Arbeitnow Jobs JSON API scraper."""
+
+    SOURCE_NAME = "Arbeitnow"
+
+    async def scrape(self) -> list[JobListing]:
+        jobs: list[JobListing] = []
+        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
+            for page_num in (1, 2):
+                try:
+                    resp = await client.get(f"https://www.arbeitnow.com/api/job-board-api?page={page_num}")
+                    resp.raise_for_status()
+                    data = resp.json()
+                except Exception as exc:
+                    self.logger.debug("Arbeitnow API page %d failed: %s", page_num, exc)
+                    break
+
+                for item in data.get("data", []):
+                    title = str(item.get("title") or "").strip()
+                    company = str(item.get("company_name") or "").strip()
+                    apply_url = str(item.get("url") or "").strip()
+                    if not title or not company or not apply_url:
+                        continue
+                    is_remote = bool(item.get("remote"))
+                    loc = str(item.get("location") or ("Remote" if is_remote else "International")).strip()
+                    if not is_remote and "remote" not in loc.lower():
+                        continue
+                    desc_html = str(item.get("description") or "")
+                    job = JobListing(
+                        company_name=company,
+                        job_title=title,
+                        state="Global",
+                        city="Remote",
+                        area="Worldwide / International Remote",
+                        work_mode="Remote",
+                        location=f"Remote ({loc})",
+                        apply_url=apply_url,
+                        source="Arbeitnow",
+                    )
+                    self.enrich_job_from_jd(job, desc_html, jd_html=desc_html, allow_external_org_domains=True)
+                    jobs.append(job)
+        return jobs
+
+
 JOB_BOARD_SCRAPERS: dict[str, type[BaseJobBoardScraper]] = {
     "indeed": IndeedPublicScraper,
     "naukri": NaukriPublicScraper,
     "cutshort": CutshortPublicScraper,
     "internshala": InternshalaPublicScraper,
     "foundit": FounditPublicScraper,
+    "remotive": RemotivePublicScraper,
+    "arbeitnow": ArbeitnowPublicScraper,
 }
 
 

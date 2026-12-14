@@ -336,6 +336,8 @@
         <label><input type="checkbox" class="platform-cb" value="cutshort" checked /> <span class="plat-icon" style="background:#7c3aed;">Cs</span> Cutshort</label>
         <label><input type="checkbox" class="platform-cb" value="internshala" checked /> <span class="plat-icon" style="background:#00a5ec;">I</span> Internshala</label>
         <label><input type="checkbox" class="platform-cb" value="foundit" checked /> <span class="plat-icon" style="background:#6d28d9;">F</span> Foundit</label>
+        <label><input type="checkbox" class="platform-cb" value="remotive" checked /> <span class="plat-icon" style="background:#10b981;">R</span> Remotive</label>
+        <label><input type="checkbox" class="platform-cb" value="arbeitnow" checked /> <span class="plat-icon" style="background:#f59e0b;">A</span> Arbeitnow</label>
         <label style="margin-left:auto;"><input type="checkbox" id="allRolesToggle" /> Include All Roles</label>
         <label><input type="checkbox" id="soundAlertToggle" checked /> Sound Alert</label>
       </div>
@@ -992,6 +994,8 @@
       else if (low.includes("cutshort")) { bg = "#7c3aed"; code = "Cs"; }
       else if (low.includes("internshala")) { bg = "#00a5ec"; code = "I"; }
       else if (low.includes("foundit")) { bg = "#6d28d9"; code = "F"; }
+      else if (low.includes("remotive")) { bg = "#10b981"; code = "R"; }
+      else if (low.includes("arbeitnow")) { bg = "#f59e0b"; code = "A"; }
       return `<span class="plat-pill"><span class="plat-icon" style="background:${bg};">${code}</span>${escapeHtml(s)}</span>`;
     }
 
@@ -1227,6 +1231,8 @@
       pollTimer = setInterval(pollStatus, 1800);
     }
 
+    let lastStreamedJobsCount = -1;
+
     async function pollStatus() {
       const res = await fetch("/api/scrape/status");
       const st = await res.json();
@@ -1248,12 +1254,32 @@
         el("fetchBtn").disabled = true;
         el("fetchBtn").innerHTML = `<span class="spinner"></span> Fetching Jobs...`;
         el("jobsLoadingBox").classList.add("visible");
-        el("jobsSkeletonGrid").style.display = "grid";
+
+        const totalSrc = st.sources_total || 0;
+        const doneSrc = st.sources_done || 0;
+        const foundSoFar = st.jobs_found_so_far || 0;
+        const pct = totalSrc > 0 ? Math.min(95, Math.max(8, Math.round((doneSrc / totalSrc) * 100))) : 25;
+        el("jobsProgressFill").style.width = `${pct}%`;
+        el("syncProgressFill").style.width = `${pct}%`;
         el("jobsElapsedBadge").textContent = `${st.elapsed_seconds ?? 0}s`;
-        el("jobsLoadingTitle").textContent = st.phase || "Fetching Live Jobs...";
-        el("jobsLoadingDetail").textContent = `Started at ${st.started_at} — matching skills, locations & HR emails.`;
-        text.innerHTML = `<strong>${escapeHtml(st.phase || "Job sync in progress...")}</strong> (${st.elapsed_seconds ?? 0}s elapsed)`;
+        el("jobsLoadingTitle").textContent = `${st.phase || "Fetching Live Jobs..."} (${doneSrc}/${totalSrc || "?"} sources • ${foundSoFar} jobs)`;
+        el("jobsLoadingDetail").textContent = st.latest_source
+          ? `Latest: ${st.latest_source} — results streaming live below as you scroll.`
+          : `Started at ${st.started_at} — discovering openings & HR contacts...`;
+        text.innerHTML = `<strong>${escapeHtml(st.phase || "Job sync in progress...")}</strong> ${doneSrc}/${totalSrc || "?"} sources &bull; <strong>${foundSoFar}</strong> jobs found (${st.elapsed_seconds ?? 0}s)`;
+
+        // Stream new jobs into the visible grid in real time!
+        if (foundSoFar > 0) {
+          el("jobsSkeletonGrid").style.display = "none";
+          if (foundSoFar !== lastStreamedJobsCount) {
+            lastStreamedJobsCount = foundSoFar;
+            await loadJobs(true);
+          }
+        } else {
+          el("jobsSkeletonGrid").style.display = "grid";
+        }
       } else if (st.status === "completed") {
+        lastStreamedJobsCount = -1;
         track.style.display = "none";
         el("fetchBtn").disabled = false;
         el("fetchBtn").textContent = "Fetch Jobs Now";
@@ -1269,6 +1295,7 @@
           notifyUser("success", `Fetched ${s.jobs_found ?? 0} live jobs from ${s.sources_succeeded ?? 0} sources!`);
         }
       } else if (st.status === "error") {
+        lastStreamedJobsCount = -1;
         track.style.display = "none";
         el("fetchBtn").disabled = false;
         el("fetchBtn").textContent = "Fetch Jobs Now";
@@ -1895,6 +1922,16 @@
         startPollingStatus();
       }
     });
+
+    // Infinite scroll: auto-load next page as user scrolls down
+    if ("IntersectionObserver" in window) {
+      const scrollObserver = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && el("loadMoreWrap").style.display !== "none" && !el("jobsInlineLoader").classList.contains("visible")) {
+          loadJobs(false);
+        }
+      }, { rootMargin: "220px" });
+      scrollObserver.observe(el("loadMoreWrap"));
+    }
 
     (async function init() {
       if (window.innerWidth <= 768) {
