@@ -161,6 +161,8 @@ async def get_jobs(
     company_level: str | None = Query(default=None),
     sort_by: str = Query(default="default"),
     q: str | None = Query(default=None),
+    limit: int = Query(default=24, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     user_id: str = Depends(get_current_user_id),
 ) -> dict[str, Any]:
     """Return filtered job listings, summary stats, and available filter facets."""
@@ -169,6 +171,7 @@ async def get_jobs(
         return {
             "jobs": [],
             "total": 0,
+            "has_more": False,
             "stats": {
                 "total_jobs": 0,
                 "total_companies": 0,
@@ -298,9 +301,13 @@ async def get_jobs(
     if sort_by == "rank":
         records.sort(key=lambda r: (r["company_rank"] if r["company_rank"] is not None else 99999, str(r.get("company_name", ""))))
 
+    total_count = int(len(records))
+    paged_records = records[offset : offset + limit]
+
     return {
-        "jobs": records,
-        "total": int(len(records)),
+        "jobs": paged_records,
+        "total": total_count,
+        "has_more": (offset + len(paged_records)) < total_count,
         "stats": {
             "total_jobs": int(len(df)),
             "total_companies": int(df["company_name"].nunique()),

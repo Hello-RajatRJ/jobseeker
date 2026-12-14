@@ -20,12 +20,15 @@
       --red: #ef4444;
     }
     * { box-sizing: border-box; }
+    html, body { overflow-x: hidden; }
+    button, a, select, input, textarea { touch-action: manipulation; }
     body {
       margin: 0;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
     }
     .container { max-width: 1360px; margin: 0 auto; padding: 24px; }
     header {
@@ -97,10 +100,11 @@
       font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;
     }
 
-    .jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 14px; }
+    .jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
     .job-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      content-visibility: auto; contain-intrinsic-size: 240px;
     }
     .job-card:hover { border-color: #3b4c66; }
     .job-title { font-size: 1.05rem; font-weight: 700; margin: 0; color: #f8fafc; }
@@ -221,7 +225,33 @@
       display: inline-flex; align-items: center; justify-content: center;
       background: rgba(56, 189, 248, 0.1); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.25);
     }
-    .tab-btn { display: inline-flex; align-items: center; gap: 7px; }
+    .tab-btn { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; white-space: nowrap; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .inline-loader {
+      display: none; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px;
+      border-radius: 8px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 0.84rem; color: var(--accent);
+    }
+    .inline-loader.visible { display: flex; }
+    .filter-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .mobile-only { display: none; }
+    @media (max-width: 768px) {
+      .container { padding: 12px; }
+      header { gap: 12px; margin-bottom: 16px; padding-bottom: 14px; }
+      h1 { font-size: 1.25rem; }
+      .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .kpi { padding: 12px; }
+      .kpi-value { font-size: 1.35rem; }
+      .kpi-icon { width: 34px; height: 34px; }
+      .tabs { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 8px; }
+      .grid-form { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .card { padding: 14px; margin-bottom: 14px; }
+      .card-footer { flex-wrap: wrap; gap: 10px; }
+      .mobile-only { display: inline-flex; }
+      .filters-collapsed { display: none; }
+      .modal { padding: 16px; max-height: 90vh; overscroll-behavior: contain; }
+      select, input[type="text"], textarea { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -354,64 +384,79 @@
     <!-- Tab 1: All Jobs -->
     <section id="jobsTab" class="tab-panel">
       <div class="card">
-        <div class="grid-form">
-          <div>
-            <label for="filterState">Filter State</label>
-            <select id="filterState"><option value="">All States</option></select>
+        <div class="filter-header">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong style="font-size:0.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Filters &amp; Search</strong>
+            <span id="jobsCountBadge" class="badge">0 jobs</span>
           </div>
-          <div>
-            <label for="filterCity">Filter City</label>
-            <select id="filterCity"><option value="">All Cities</option></select>
-          </div>
-          <div>
-            <label for="filterArea">Filter Area</label>
-            <select id="filterArea"><option value="">All Areas</option></select>
-          </div>
-          <div>
-            <label for="filterMode">Work Mode</label>
-            <select id="filterMode"><option value="">All Modes</option></select>
-          </div>
-          <div>
-            <label for="filterSource">Source</label>
-            <select id="filterSource"><option value="">All Sources</option></select>
-          </div>
-          <div>
-            <label for="searchInput">Search Title / Skill / Email</label>
-            <input id="searchInput" type="text" placeholder="Search React, Phase 8B, hr@..." />
+          <div style="display:flex; gap:8px;">
+            <button id="clearFiltersBtn" type="button" class="btn" style="padding:5px 10px; font-size:0.78rem;">Clear</button>
+            <button id="toggleFiltersBtn" type="button" class="btn mobile-only" style="padding:5px 10px; font-size:0.78rem;">Hide Filters</button>
           </div>
         </div>
-        <div class="grid-form" style="margin-top:12px;">
-          <div>
-            <label for="filterSkill1">Skill 1</label>
-            <select id="filterSkill1"><option value="">Any Skill</option></select>
+        <div style="margin-bottom:10px;">
+          <input id="searchInput" type="text" placeholder="Search job title, company, React, Phase 8B, hr@..." />
+        </div>
+        <div id="filtersBody">
+          <div class="grid-form">
+            <div>
+              <label for="filterState">Filter State</label>
+              <select id="filterState"><option value="">All States</option></select>
+            </div>
+            <div>
+              <label for="filterCity">Filter City</label>
+              <select id="filterCity"><option value="">All Cities</option></select>
+            </div>
+            <div>
+              <label for="filterArea">Filter Area</label>
+              <select id="filterArea"><option value="">All Areas</option></select>
+            </div>
+            <div>
+              <label for="filterMode">Work Mode</label>
+              <select id="filterMode"><option value="">All Modes</option></select>
+            </div>
+            <div>
+              <label for="filterSource">Source</label>
+              <select id="filterSource"><option value="">All Sources</option></select>
+            </div>
+            <div>
+              <label for="filterLevel">Company Level</label>
+              <select id="filterLevel"><option value="">All Levels</option></select>
+            </div>
           </div>
-          <div>
-            <label for="filterSkill2">Skill 2</label>
-            <select id="filterSkill2"><option value="">Any Skill</option></select>
-          </div>
-          <div>
-            <label for="filterSkill3">Skill 3</label>
-            <select id="filterSkill3"><option value="">Any Skill</option></select>
-          </div>
-          <div>
-            <label for="filterSkillMode">Skill Match Mode</label>
-            <select id="filterSkillMode">
-              <option value="any">Match ANY selected skill (OR)</option>
-              <option value="all">Match ALL selected skills (AND)</option>
-            </select>
-          </div>
-          <div>
-            <label for="filterLevel">Company Level</label>
-            <select id="filterLevel"><option value="">All Levels</option></select>
-          </div>
-          <div>
-            <label for="sortJobsBy">Sort By</label>
-            <select id="sortJobsBy">
-              <option value="default">Default (State / City)</option>
-              <option value="rank">Company Rank (#1 First)</option>
-            </select>
+          <div class="grid-form" style="margin-top:12px;">
+            <div>
+              <label for="filterSkill1">Skill 1</label>
+              <select id="filterSkill1"><option value="">Any Skill</option></select>
+            </div>
+            <div>
+              <label for="filterSkill2">Skill 2</label>
+              <select id="filterSkill2"><option value="">Any Skill</option></select>
+            </div>
+            <div>
+              <label for="filterSkill3">Skill 3</label>
+              <select id="filterSkill3"><option value="">Any Skill</option></select>
+            </div>
+            <div>
+              <label for="filterSkillMode">Skill Match Mode</label>
+              <select id="filterSkillMode">
+                <option value="any">Match ANY selected skill (OR)</option>
+                <option value="all">Match ALL selected skills (AND)</option>
+              </select>
+            </div>
+            <div>
+              <label for="sortJobsBy">Sort By</label>
+              <select id="sortJobsBy">
+                <option value="default">Default (State / City)</option>
+                <option value="rank">Company Rank (#1 First)</option>
+              </select>
+            </div>
           </div>
         </div>
+      </div>
+      <div id="jobsInlineLoader" class="inline-loader">
+        <span class="spinner" style="border-color:rgba(56,189,248,0.25); border-top-color:var(--accent);"></span>
+        <span>Updating job results...</span>
       </div>
       <div id="jobsLoadingBox" class="jobs-loading-banner">
         <div class="spinner-lg"></div>
@@ -426,6 +471,11 @@
         <div class="skeleton-card"><div class="skeleton-line" style="width:55%; height:16px;"></div><div class="skeleton-line" style="width:45%;"></div><div class="skeleton-line" style="width:80%;"></div><div class="skeleton-line" style="width:70%;"></div></div>
       </div>
       <div id="jobsContainer" class="jobs-grid"></div>
+      <div id="loadMoreWrap" style="display:none; text-align:center; margin:18px 0 8px;">
+        <button id="loadMoreBtn" type="button" class="btn btn-primary" style="min-width:220px; justify-content:center;">
+          Load More Jobs
+        </button>
+      </div>
     </section>
 
     <!-- Tab 2: By State & Area -->
@@ -791,8 +841,20 @@
       populateSelect(el("fetchArea"), [...new Set(areas)], "All Areas");
     }
 
-    async function loadJobs() {
+    let jobsOffset = 0;
+    const JOBS_PAGE_SIZE = 24;
+    let jobsAbortCtrl = null;
+    const loadedTabs = { contactsTab: false, profileTab: false, appsTab: false, rankingsTab: false };
+
+    async function loadJobs(reset = true) {
+      if (reset) jobsOffset = 0;
+      if (jobsAbortCtrl) jobsAbortCtrl.abort();
+      jobsAbortCtrl = new AbortController();
+
+      el("jobsInlineLoader").classList.add("visible");
       const params = new URLSearchParams();
+      params.set("limit", String(JOBS_PAGE_SIZE));
+      params.set("offset", String(jobsOffset));
       if (el("filterState").value) params.set("state", el("filterState").value);
       if (el("filterCity").value) params.set("city", el("filterCity").value);
       if (el("filterArea").value) params.set("area", el("filterArea").value);
@@ -811,43 +873,58 @@
       }
       if (el("searchInput").value.trim()) params.set("q", el("searchInput").value.trim());
 
-      const res = await fetch(`/api/jobs?${params.toString()}`);
-      const data = await res.json();
-      currentJobs = data.jobs || [];
+      try {
+        const res = await fetch(`/api/jobs?${params.toString()}`, { signal: jobsAbortCtrl.signal });
+        const data = await res.json();
+        const incoming = data.jobs || [];
+        currentJobs = reset ? incoming : currentJobs.concat(incoming);
+        jobsOffset = currentJobs.length;
 
-      el("kpiJobs").textContent = data.stats.total_jobs;
-      el("kpiCompanies").textContent = data.stats.total_companies;
-      el("kpiStates").textContent = data.stats.total_states;
-      el("kpiEmails").textContent = data.stats.total_hr_emails;
+        el("kpiJobs").textContent = data.stats.total_jobs;
+        el("kpiCompanies").textContent = data.stats.total_companies;
+        el("kpiStates").textContent = data.stats.total_states;
+        el("kpiEmails").textContent = data.stats.total_hr_emails;
+        el("jobsCountBadge").textContent = `Showing ${currentJobs.length} of ${data.total}`;
 
-      const cfgStates = (configData.locations || []).map((s) => s.state);
-      const selectedSt = el("filterState").value;
-      const cfgCities = [];
-      const cfgAreas = [];
-      (configData.locations || []).forEach((s) => {
-        if (!selectedSt || s.state === selectedSt) {
-          (s.cities || []).forEach((c) => {
-            cfgCities.push(c.city);
-            if (!el("filterCity").value || c.city === el("filterCity").value) {
-              (c.areas || []).forEach((a) => cfgAreas.push(a.name));
+        if (reset) {
+          const cfgStates = (configData.locations || []).map((s) => s.state);
+          const selectedSt = el("filterState").value;
+          const cfgCities = [];
+          const cfgAreas = [];
+          (configData.locations || []).forEach((s) => {
+            if (!selectedSt || s.state === selectedSt) {
+              (s.cities || []).forEach((c) => {
+                cfgCities.push(c.city);
+                if (!el("filterCity").value || c.city === el("filterCity").value) {
+                  (c.areas || []).forEach((a) => cfgAreas.push(a.name));
+                }
+              });
             }
           });
+
+          populateSelect(el("filterState"), [...new Set([...cfgStates, ...(data.facets.states || [])])].sort(), "All States");
+          populateSelect(el("filterCity"), [...new Set([...cfgCities, ...(data.facets.cities || [])])].sort(), "All Cities");
+          populateSelect(el("filterArea"), [...new Set([...cfgAreas, ...(data.facets.areas || [])])].sort(), "All Areas");
+          populateSelect(el("filterMode"), data.facets.work_modes, "All Modes");
+          populateSelect(el("filterSource"), data.facets.sources, "All Sources");
+          populateSelect(el("filterLevel"), data.facets.company_levels || [], "All Levels");
+          const skillChoices = [...new Set([...(configData.skills || []), ...(data.facets.skills || [])])].sort();
+          populateSelect(el("filterSkill1"), skillChoices, "Any Skill");
+          populateSelect(el("filterSkill2"), skillChoices, "Any Skill");
+          populateSelect(el("filterSkill3"), skillChoices, "Any Skill");
+          renderStateBreakdown(data.state_breakdown || []);
         }
-      });
 
-      populateSelect(el("filterState"), [...new Set([...cfgStates, ...(data.facets.states || [])])].sort(), "All States");
-      populateSelect(el("filterCity"), [...new Set([...cfgCities, ...(data.facets.cities || [])])].sort(), "All Cities");
-      populateSelect(el("filterArea"), [...new Set([...cfgAreas, ...(data.facets.areas || [])])].sort(), "All Areas");
-      populateSelect(el("filterMode"), data.facets.work_modes, "All Modes");
-      populateSelect(el("filterSource"), data.facets.sources, "All Sources");
-      populateSelect(el("filterLevel"), data.facets.company_levels || [], "All Levels");
-      const skillChoices = [...new Set([...(configData.skills || []), ...(data.facets.skills || [])])].sort();
-      populateSelect(el("filterSkill1"), skillChoices, "Any Skill");
-      populateSelect(el("filterSkill2"), skillChoices, "Any Skill");
-      populateSelect(el("filterSkill3"), skillChoices, "Any Skill");
-
-      renderJobs(currentJobs);
-      renderStateBreakdown(data.state_breakdown || []);
+        renderJobs(currentJobs);
+        el("loadMoreWrap").style.display = data.has_more ? "block" : "none";
+        if (data.has_more) {
+          el("loadMoreBtn").textContent = `Load More Jobs (${data.total - currentJobs.length} remaining)`;
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") console.error(err);
+      } finally {
+        el("jobsInlineLoader").classList.remove("visible");
+      }
     }
 
     const AVATAR_PALETTE = [
@@ -1611,17 +1688,48 @@
     el("fetchState").addEventListener("change", updateFetchCityOptions);
     el("fetchCity").addEventListener("change", updateFetchAreaOptions);
     el("fetchBtn").addEventListener("click", triggerJobSync);
+    el("loadMoreBtn").addEventListener("click", () => loadJobs(false));
+    el("toggleFiltersBtn").addEventListener("click", () => {
+      const body = el("filtersBody");
+      const collapsed = body.classList.toggle("filters-collapsed");
+      el("toggleFiltersBtn").textContent = collapsed ? "Show Filters" : "Hide Filters";
+    });
+    el("clearFiltersBtn").addEventListener("click", () => {
+      ["filterState", "filterCity", "filterArea", "filterMode", "filterSource", "filterLevel", "filterSkill1", "filterSkill2", "filterSkill3"].forEach((id) => {
+        el(id).value = "";
+      });
+      el("filterSkillMode").value = "any";
+      el("sortJobsBy").value = "default";
+      el("searchInput").value = "";
+      loadJobs(true);
+    });
     ["filterState", "filterCity", "filterArea", "filterMode", "filterSource", "filterSkill1", "filterSkill2", "filterSkill3", "filterSkillMode", "filterLevel", "sortJobsBy"].forEach((id) => {
-      el(id).addEventListener("change", loadJobs);
+      el(id).addEventListener("change", () => loadJobs(true));
     });
     el("searchInput").addEventListener("input", () => {
       clearTimeout(window._searchDeb);
-      window._searchDeb = setTimeout(loadJobs, 250);
+      window._searchDeb = setTimeout(() => loadJobs(true), 250);
     });
     el("closeModalBtn").addEventListener("click", () => el("jdModal").classList.remove("open"));
     el("jdModal").addEventListener("click", (e) => {
       if (e.target === el("jdModal")) el("jdModal").classList.remove("open");
     });
+
+    async function ensureTabLoaded(tabId) {
+      if (tabId === "contactsTab" && !loadedTabs.contactsTab) {
+        loadedTabs.contactsTab = true;
+        await loadContacts();
+      } else if (tabId === "profileTab" && !loadedTabs.profileTab) {
+        loadedTabs.profileTab = true;
+        await loadProfile();
+      } else if (tabId === "appsTab" && !loadedTabs.appsTab) {
+        loadedTabs.appsTab = true;
+        await loadApplications();
+      } else if (tabId === "rankingsTab" && !loadedTabs.rankingsTab) {
+        loadedTabs.rankingsTab = true;
+        await loadRankings();
+      }
+    }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1629,17 +1737,26 @@
         document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
         btn.classList.add("active");
         el(btn.dataset.tab).style.display = "block";
+        ensureTabLoaded(btn.dataset.tab);
       });
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      } else if (!document.hidden && el("fetchBtn").disabled) {
+        startPollingStatus();
+      }
+    });
+
     (async function init() {
-      await loadConfig();
-      await loadJobs();
-      await loadContacts();
-      await loadProfile();
-      await loadApplications();
-      await loadRankings();
-      await pollStatus();
+      if (window.innerWidth <= 768) {
+        el("filtersBody").classList.add("filters-collapsed");
+        el("toggleFiltersBtn").textContent = "Show Filters";
+      }
+      await Promise.all([loadConfig(), loadJobs(true)]);
+      pollStatus();
     })();
   </script>
 </body>
