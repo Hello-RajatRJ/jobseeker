@@ -347,6 +347,7 @@ def _execute_pipeline_sync(req: ScrapeRequest) -> list[Any]:
             city_filter=req.city or None,
             area_filter=req.area or None,
             skill_filter=req.skill or None,
+            concurrency=5,
             headless=True,
             all_roles=req.all_roles,
             skip_linkedin=req.skip_linkedin,
@@ -397,10 +398,35 @@ async def trigger_scrape(req: ScrapeRequest) -> dict[str, Any]:
 
 @app.get("/api/scrape/status")
 async def get_scrape_status() -> dict[str, Any]:
-    """Return current scrape job status and recent log lines."""
+    """Return current scrape job status, elapsed seconds, and current phase."""
+    elapsed_seconds = 0
+    if _scrape_state.get("started_at"):
+        try:
+            start_dt = datetime.fromisoformat(_scrape_state["started_at"])
+            end_dt = (
+                datetime.fromisoformat(_scrape_state["finished_at"])
+                if _scrape_state.get("finished_at")
+                else datetime.now()
+            )
+            elapsed_seconds = max(0, int((end_dt - start_dt).total_seconds()))
+        except Exception:
+            elapsed_seconds = 0
+
+    phase = "Discovering live openings..."
+    tail = _read_log_tail(10)
+    joined_tail = " ".join(tail).lower()
+    if "export" in joined_tail or "cleaned" in joined_tail:
+        phase = "Finalizing & deduplicating job listings..."
+    elif "fetching static html" in joined_tail or "jobs/" in joined_tail:
+        phase = "Extracting full JDs, skills & HR contacts..."
+    elif "navigating" in joined_tail:
+        phase = "Connecting to career portals & job boards..."
+
     return {
         **_scrape_state,
-        "log_tail": _read_log_tail(35),
+        "elapsed_seconds": elapsed_seconds,
+        "phase": phase,
+        "log_tail": tail,
     }
 
 

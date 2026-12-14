@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from typing import Any
@@ -77,25 +78,30 @@ class GenericConfigScraper(BaseScraper):
         return all_jobs
 
     async def _enrich_jobs_stage_two(self, jobs: list[JobListing]) -> None:
-        """Stage 2: Visit individual job detail URLs to extract full JDs, skills, and emails."""
+        """Stage 2: Visit individual job detail URLs concurrently to extract full JDs & emails."""
         jd_selector = self.config.selectors.get("job_description")
-        enriched_count = 0
         max_details = self.settings.max_detail_pages_per_source
+        detail_sem = asyncio.Semaphore(4)
 
+        detail_targets: list[JobListing] = []
         for job in jobs:
-            # Skip visiting detail pages if the URL is just the main career page
             if (
                 not job.apply_url
                 or job.apply_url.rstrip("/") == self.config.career_url.rstrip("/")
-                or enriched_count >= max_details
+                or len(detail_targets) >= max_details
             ):
                 if job.full_job_description or job.job_title:
                     self.enrich_job_from_jd(job, job.full_job_description or "")
-                continue
+            else:
+                detail_targets.append(job)
 
-            enriched_count += 1
-            jd_text, jd_html = await self.fetch_detail_page_text(job.apply_url, jd_selector=jd_selector)
-            self.enrich_job_from_jd(job, jd_text, jd_html=jd_html)
+        async def _enrich_one(job: JobListing) -> None:
+            async with detail_sem:
+                jd_text, jd_html = await self.fetch_detail_page_text(job.apply_url, jd_selector=jd_selector)
+                self.enrich_job_from_jd(job, jd_text, jd_html=jd_html)
+
+        if detail_targets:
+            await asyncio.gather(*[_enrich_one(j) for j in detail_targets])
 
     async def _go_to_next_page(self, page: Page, selector: str) -> bool:
         """Click the next-page pagination link if present and enabled."""

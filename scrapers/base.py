@@ -374,7 +374,7 @@ class BaseScraper(ABC):
         if not url or url.rstrip("/") == self.config.career_url.rstrip("/"):
             return "", ""
 
-        await self.polite_delay()
+        await self.polite_delay(multiplier=0.4)
         html = ""
         try:
             soup = await self.fetch_static_html(url)
@@ -523,7 +523,7 @@ class BaseScraper(ABC):
     async def run(self) -> list[JobListing]:
         """Acquire the concurrency semaphore, wait politely, and execute scrape()."""
         async with self.semaphore:
-            await self.polite_delay()
+            await self.polite_delay(multiplier=0.4)
             raw_jobs = await self.scrape()
             filtered = self.filter_jobs(raw_jobs)
             company_hr_str = ", ".join(self.hr_career_emails)

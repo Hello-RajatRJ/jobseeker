@@ -117,21 +117,24 @@ class BaseJobBoardScraper(BaseScraper):
             return ""
 
     async def _enrich_stage_two(self, jobs: list[JobListing], jd_selector: str | None = None) -> None:
-        """Visit discovered detail pages (up to max_detail_pages_per_source) to parse JDs & emails."""
+        """Visit discovered detail pages concurrently (up to max_detail_pages_per_source)."""
         max_details = min(len(jobs), self.settings.max_detail_pages_per_source)
-        for job in jobs[:max_details]:
+        detail_sem = asyncio.Semaphore(4)
+
+        async def _enrich_one(job: JobListing) -> None:
             if not job.apply_url:
-                continue
-            jd_text, jd_html = await self.fetch_detail_page_text(job.apply_url, jd_selector=jd_selector)
-            if jd_text:
+                return
+            async with detail_sem:
+                jd_text, jd_html = await self.fetch_detail_page_text(job.apply_url, jd_selector=jd_selector)
                 self.enrich_job_from_jd(
                     job,
-                    jd_text,
+                    jd_text or "",
                     jd_html=jd_html,
                     allow_external_org_domains=True,
                 )
-            else:
-                self.enrich_job_from_jd(job, "", allow_external_org_domains=True)
+
+        if max_details > 0:
+            await asyncio.gather(*[_enrich_one(j) for j in jobs[:max_details]])
 
 
 class IndeedPublicScraper(BaseJobBoardScraper):

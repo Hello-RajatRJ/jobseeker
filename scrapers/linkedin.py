@@ -91,20 +91,26 @@ class LinkedInPublicScraper(BaseScraper):
             len(jobs),
         )
 
-        # Stage 2: Visit each public job detail page to parse full JD, skills, work mode, and emails
-        for job in jobs:
+        # Stage 2: Visit public job detail pages concurrently to parse full JD & emails
+        detail_sem = asyncio.Semaphore(4)
+
+        async def _enrich_one(job: JobListing) -> None:
             if not job.apply_url:
-                continue
-            jd_text, jd_html = await self.fetch_detail_page_text(
-                job.apply_url,
-                jd_selector=".show-more-less-html__markup, .description__text",
-            )
-            self.enrich_job_from_jd(
-                job,
-                jd_text,
-                jd_html=jd_html,
-                allow_external_org_domains=True,
-            )
+                return
+            async with detail_sem:
+                jd_text, jd_html = await self.fetch_detail_page_text(
+                    job.apply_url,
+                    jd_selector=".show-more-less-html__markup, .description__text",
+                )
+                self.enrich_job_from_jd(
+                    job,
+                    jd_text,
+                    jd_html=jd_html,
+                    allow_external_org_domains=True,
+                )
+
+        if jobs:
+            await asyncio.gather(*[_enrich_one(j) for j in jobs])
 
         return jobs
 
