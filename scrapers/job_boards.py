@@ -144,12 +144,23 @@ class IndeedPublicScraper(BaseJobBoardScraper):
     SOURCE_NAME = "Indeed"
 
     async def scrape(self) -> list[JobListing]:
-        url = (
-            f"https://in.indeed.com/jobs?q={quote_plus(self.keywords)}"
-            f"&l={quote_plus(f'{self.city}, {self.state}')}"
-        )
-        html = await self._fetch_board_html(url, wait_selector="div.job_seen_beacon, a.jcs-JobTitle")
-        jobs = self.parse_search_html(html)
+        jobs: list[JobListing] = []
+        seen: set[str] = set()
+        for start in (0, 10, 20, 30):
+            url = (
+                f"https://in.indeed.com/jobs?q={quote_plus(self.keywords)}"
+                f"&l={quote_plus(f'{self.city}, {self.state}')}&start={start}"
+            )
+            html = await self._fetch_board_html(url, wait_selector="div.job_seen_beacon, a.jcs-JobTitle")
+            page_jobs = self.parse_search_html(html)
+            if not page_jobs:
+                break
+            for j in page_jobs:
+                if j.apply_url not in seen:
+                    seen.add(j.apply_url)
+                    jobs.append(j)
+            if len(jobs) >= 50:
+                break
         await self._enrich_stage_two(jobs, jd_selector="#jobDescriptionText, .jobsearch-JobComponent-description")
         return jobs
 
@@ -201,9 +212,21 @@ class NaukriPublicScraper(BaseJobBoardScraper):
     async def scrape(self) -> list[JobListing]:
         kw_slug = _slugify(self.keywords) or "software-developer"
         city_slug = _slugify(self.city) or "mohali"
-        url = f"https://www.naukri.com/{kw_slug}-jobs-in-{city_slug}"
-        html = await self._fetch_board_html(url, wait_selector=".srp-jobtuple-wrapper, .cust-job-tuple")
-        jobs = self.parse_search_html(html)
+        jobs: list[JobListing] = []
+        seen: set[str] = set()
+        for page_num in (1, 2, 3):
+            suffix = "" if page_num == 1 else f"-{page_num}"
+            url = f"https://www.naukri.com/{kw_slug}-jobs-in-{city_slug}{suffix}"
+            html = await self._fetch_board_html(url, wait_selector=".srp-jobtuple-wrapper, .cust-job-tuple")
+            page_jobs = self.parse_search_html(html)
+            if not page_jobs:
+                break
+            for j in page_jobs:
+                if j.apply_url not in seen:
+                    seen.add(j.apply_url)
+                    jobs.append(j)
+            if len(jobs) >= 50:
+                break
         await self._enrich_stage_two(jobs, jd_selector=".styles_JDC__dang-inner-html__h0K4t, .job-desc")
         return jobs
 

@@ -226,7 +226,7 @@ async def run_pipeline(
         settings.filter_by_role = True
         settings.target_role_keywords = [sf.lower() for sf in skill_list]
 
-    if all_roles:
+    if all_roles or (not skill_list and not role_keywords):
         settings.filter_by_role = False
     if role_keywords:
         settings.filter_by_role = True
@@ -275,17 +275,15 @@ async def run_pipeline(
     if company_filter or not ({"linkedin", *board_platforms} & active_platforms):
         location_targets = []
     elif not state_filter and not city_filter and not area_filter:
-        # No location selected: fetch major Indian IT hubs + Pan-India + Global Remote
+        # No location selected: fetch primary hub from EVERY state in locations.json + Global Remote
         location_targets = [
-            ("Karnataka", "Bengaluru", ["Whitefield", "Electronic City"]),
-            ("Telangana", "Hyderabad", ["HITEC City", "Gachibowli"]),
-            ("Maharashtra", "Pune", ["Hinjewadi IT Park", "Kharadi"]),
-            ("Maharashtra", "Mumbai", ["Andheri & SEEPZ", "Powai"]),
-            ("Uttar Pradesh", "Noida", ["Sector 62", "Sector 125 & 126"]),
-            ("Gujarat", "Ahmedabad", ["SG Highway", "Science City"]),
-            ("Punjab", "Mohali", ["Phase 8B", "Sector 82 IT City"]),
-            ("India", "India", ["Pan-India"]),
-            ("Global", "Remote", ["Worldwide / International Remote"]),
+            (
+                str(s["state"]),
+                str(s["cities"][0]["city"]),
+                [str(a["name"]) for a in s["cities"][0].get("areas", [])[:2]],
+            )
+            for s in location_data.get("states", [])
+            if s.get("cities")
         ]
     else:
         location_targets = filter_location_targets(location_data, state_filter, city_filter, area_filter)
@@ -305,7 +303,11 @@ async def run_pipeline(
         max_workers,
     )
 
-    linkedin_keywords = " ".join(skill_list) if skill_list else "MERN MEAN Fullstack Agentic AI Automation"
+    linkedin_keywords = (
+        " ".join(skill_list)
+        if skill_list
+        else ("MERN MEAN Fullstack Agentic AI Automation" if role_keywords else "Software Developer")
+    )
     results: list[ScrapeResult] = []
     streamed_jobs: list[JobListing] = []
 

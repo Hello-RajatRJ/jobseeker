@@ -132,7 +132,7 @@ class LinkedInPublicScraper(BaseScraper):
         all_cards: list[JobListing] = []
         seen_urls: set[str] = set()
 
-        for start in (0, 25, 50):
+        for start in (0, 25, 50, 75):
             params = f"?keywords={quote_plus(self.keywords)}&location={quote_plus(location_query)}&start={start}"
             guest_url = f"{LINKEDIN_GUEST_SEARCH_URL}{params}"
 
