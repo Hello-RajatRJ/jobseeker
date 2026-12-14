@@ -774,6 +774,23 @@
     </section>
   </div>
 
+  <!-- Confirm All-India & Global Remote Fetch Modal -->
+  <div id="confirmFetchModal" class="modal-backdrop">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header" style="margin-bottom:10px;">
+        <h2 style="margin:0; font-size:1.1rem; color:var(--accent);">Fetch All India &amp; Global Remote Jobs?</h2>
+      </div>
+      <p style="margin:0 0 16px; font-size:0.9rem; color:var(--muted); line-height:1.55;">
+        No specific State, City, or Company is selected. Fetching jobs across <strong>all of India</strong> and <strong>international Remote roles</strong> will run in the background and may take a little time.
+        We'll notify you with a sound alert as soon as it's complete.
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="cancelConfirmFetchBtn" type="button" class="btn">Cancel</button>
+        <button id="proceedConfirmFetchBtn" type="button" class="btn btn-primary">Start Background Fetch</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Full JD Modal -->
   <div id="jdModal" class="modal-backdrop">
     <div class="modal">
@@ -1153,12 +1170,22 @@
       }
     }
 
-    async function triggerJobSync() {
+    async function triggerJobSync(confirmed = false) {
       const platforms = [...document.querySelectorAll(".platform-cb:checked")].map((cb) => cb.value);
       if (!platforms.length) {
         notifyUser("error", "Please select at least one platform to fetch from.");
         return;
       }
+      const stateVal = el("fetchState").value || null;
+      const cityVal = el("fetchCity").value || null;
+      const areaVal = el("fetchArea").value || null;
+      const companyVal = el("fetchCompany").value || null;
+
+      if (!confirmed && !stateVal && !cityVal && !areaVal && !companyVal) {
+        el("confirmFetchModal").classList.add("open");
+        return;
+      }
+
       unlockAudio();
       if ("Notification" in window && Notification.permission === "default") {
         Notification.requestPermission().catch(() => {});
@@ -1168,10 +1195,10 @@
       el("fetchBtn").disabled = true;
       el("fetchBtn").innerHTML = `<span class="spinner"></span> Fetching Jobs...`;
       const payload = {
-        state: el("fetchState").value || null,
-        city: el("fetchCity").value || null,
-        area: el("fetchArea").value || null,
-        company: el("fetchCompany").value || null,
+        state: stateVal,
+        city: cityVal,
+        area: areaVal,
+        company: companyVal,
         skill: el("fetchSkill").value.trim() || null,
         platforms,
         all_roles: el("allRolesToggle").checked,
@@ -1798,7 +1825,15 @@
     });
     el("fetchState").addEventListener("change", updateFetchCityOptions);
     el("fetchCity").addEventListener("change", updateFetchAreaOptions);
-    el("fetchBtn").addEventListener("click", triggerJobSync);
+    el("fetchBtn").addEventListener("click", () => triggerJobSync(false));
+    el("cancelConfirmFetchBtn").addEventListener("click", () => el("confirmFetchModal").classList.remove("open"));
+    el("proceedConfirmFetchBtn").addEventListener("click", () => {
+      el("confirmFetchModal").classList.remove("open");
+      triggerJobSync(true);
+    });
+    el("confirmFetchModal").addEventListener("click", (e) => {
+      if (e.target === el("confirmFetchModal")) el("confirmFetchModal").classList.remove("open");
+    });
     el("loadMoreBtn").addEventListener("click", () => loadJobs(false));
     el("toggleFiltersBtn").addEventListener("click", () => {
       const body = el("filtersBody");

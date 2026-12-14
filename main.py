@@ -265,11 +265,16 @@ async def run_pipeline(
         p for p in ("indeed", "naukri", "cutshort", "internshala", "foundit")
         if p in active_platforms
     ]
-    location_targets = (
-        []
-        if company_filter or not ({"linkedin", *board_platforms} & active_platforms)
-        else filter_location_targets(location_data, state_filter, city_filter, area_filter)
-    )
+    if company_filter or not ({"linkedin", *board_platforms} & active_platforms):
+        location_targets = []
+    elif not state_filter and not city_filter and not area_filter:
+        # No location selected: fetch Pan-India + Global/International Remote jobs cleanly
+        location_targets = [
+            ("India", "India", ["Pan-India"]),
+            ("Global", "Remote", ["Worldwide / International Remote"]),
+        ]
+    else:
+        location_targets = filter_location_targets(location_data, state_filter, city_filter, area_filter)
 
     if not enabled_companies and not location_targets:
         logger.warning("No matching companies or job-board location targets found.")

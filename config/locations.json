@@ -288,6 +288,17 @@
           ]
         }
       ]
+    },
+    {
+      "state": "Global",
+      "cities": [
+        {
+          "city": "Remote",
+          "areas": [
+            { "name": "Worldwide / International Remote", "aliases": ["remote", "worldwide", "anywhere", "us remote", "eu remote", "uk remote", "global remote"] }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -38,6 +38,11 @@ def test_configs_load_cleanly() -> None:
     targets = filter_location_targets(locations, state_filter="Punjab", city_filter="Mohali", area_filter="Phase 8B")
     assert targets == [("Punjab", "Mohali", ["Phase 8B"])]
 
+    global_targets = filter_location_targets(locations, state_filter="Global", city_filter="Remote")
+    assert len(global_targets) == 1
+    li_global = LinkedInPublicScraper("Global", "Remote", ["Worldwide / International Remote"], "MERN", settings, asyncio.Semaphore(1))
+    assert any(loc == "Worldwide" for _, loc in li_global.build_location_queries())
+
 
 def test_jd_analyzer_and_micro_area_detection() -> None:
     base_dir = Path(__file__).resolve().parent.parent

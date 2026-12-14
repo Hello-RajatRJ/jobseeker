@@ -59,6 +59,15 @@ class LinkedInPublicScraper(BaseScraper):
 
     def build_location_queries(self) -> list[tuple[str, str]]:
         """Build dynamic (area_label, location_query) pairs for LinkedIn search."""
+        if self.state.lower() == "global" or self.city.lower() == "remote":
+            return [
+                ("Worldwide / International Remote", "Worldwide"),
+                ("Remote", "United States"),
+                ("Remote", "Europe"),
+            ]
+        if self.city.lower() == "india":
+            return [("Pan-India", "India")]
+
         queries: list[tuple[str, str]] = []
         for area in self.areas:
             queries.append((area, f"{area}, {self.city}, {self.state}"))
