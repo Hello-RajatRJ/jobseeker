@@ -34,6 +34,7 @@ class SkillCategory(BaseModel):
     databases: list[str] = Field(default_factory=list)
     cloud_devops: list[str] = Field(default_factory=list)
     tools: list[str] = Field(default_factory=list)
+    soft_skills: list[str] = Field(default_factory=list)
 
 
 class ProjectItem(BaseModel):
@@ -80,6 +81,7 @@ class MasterProfile(BaseModel):
             *self.skills.databases,
             *self.skills.cloud_devops,
             *self.skills.tools,
+            *self.skills.soft_skills,
             *[t for proj in self.projects for t in proj.tech_stack],
         ]
         seen: set[str] = set()
@@ -162,6 +164,52 @@ class ResumeUpdateRequest(BaseModel):
 
 class RegenerateSectionRequest(BaseModel):
     section: Literal["summary", "experience_bullet", "project_description", "skills"]
+    item_index: int = 0
+    bullet_index: int = 0
+    guidance: str = ""
+
+
+class ATSScoreRequest(BaseModel):
+    profile: MasterProfile
+    jd_text: str = ""
+    template_id: str = "faang_minimalist"
+
+
+class ProofreadIssue(BaseModel):
+    field: str
+    original: str
+    suggestion: str
+    reason: str
+
+
+class ATSScoreBreakdown(BaseModel):
+    overall_score: int = Field(ge=0, le=100)
+    keyword_skill_score: int = Field(ge=0, le=100)
+    impact_action_score: int = Field(ge=0, le=100)
+    formatting_readability_score: int = Field(ge=0, le=100)
+    grammar_completeness_score: int = Field(ge=0, le=100)
+    matched_keywords: list[str] = Field(default_factory=list)
+    missing_keywords: list[str] = Field(default_factory=list)
+    weak_bullets: list[str] = Field(default_factory=list)
+    spelling_issues: list[ProofreadIssue] = Field(default_factory=list)
+    checklist: list[str] = Field(default_factory=list)
+
+
+class ProofreadRequest(BaseModel):
+    profile: MasterProfile
+    apply_fixes: bool = False
+
+
+class ProofreadResponse(BaseModel):
+    issues: list[ProofreadIssue] = Field(default_factory=list)
+    corrected_profile: MasterProfile
+    fixed_count: int = 0
+
+
+class CVEnhanceRequest(BaseModel):
+    profile: MasterProfile
+    jd_text: str = ""
+    section: Literal["summary", "experience_bullet", "project_description", "tailor_all"] = "tailor_all"
     item_index: int = 0
     bullet_index: int = 0
     guidance: str = ""

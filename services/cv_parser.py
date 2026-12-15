@@ -54,7 +54,7 @@ SECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("experience", re.compile(r"^(?:work\s+experience|professional\s+experience|experience|employment\s+history|internships?)\s*:?$", re.IGNORECASE)),
     ("projects", re.compile(r"^(?:key\s+projects|personal\s+projects|projects|academic\s+projects)\s*:?$", re.IGNORECASE)),
     ("education", re.compile(r"^(?:education|academic\s+background|qualifications?)\s*:?$", re.IGNORECASE)),
-    ("certifications", re.compile(r"^(?:certifications?|licenses?\s*&\s*certifications?|courses?|achievements?)\s*:?$", re.IGNORECASE)),
+    ("certifications", re.compile(r"^(?:certifications?(?:\s*&\s*awards)?|licenses?\s*&\s*certifications?|courses?|achievements?)\s*:?$", re.IGNORECASE)),
 ]
 
 EXTRA_SKILLS: tuple[str, ...] = (

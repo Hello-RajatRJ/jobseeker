@@ -320,3 +320,88 @@ def test_company_rankings_and_levels_crud(tmp_path: Path, monkeypatch) -> None:
     del_res = client.delete(f"/api/companies/rankings/{created_id}")
     assert del_res.status_code == 200
     assert del_res.json()["deleted"] is True
+
+
+def test_cv_maker_templates_ats_proofread_enhance_and_docx(tmp_path: Path, monkeypatch) -> None:
+    db_file = tmp_path / "test_cv_maker.db"
+    monkeypatch.setenv("CAREER_DB_PATH", str(db_file))
+    client = TestClient(app)
+
+    # 1. All 10 ATS templates returned
+    tpl_res = client.get("/api/cv/templates")
+    assert tpl_res.status_code == 200
+    templates = tpl_res.json()["templates"]
+    assert len(templates) == 10
+    assert {t["id"] for t in templates} >= {"harvard_classic", "faang_minimalist", "graduate_fresher"}
+
+    # 2. ATS score with missing keyword, weak bullet, and typo
+    prof = _sample_profile()
+    prof["summary"] = "Full stack developer working on teh MERN stack."
+    prof["experiences"][0]["bullets"] = ["Worked on backend APIs"]
+    prof["experiences"][0]["current"] = False
+    prof["experiences"][0]["end_date"] = "2024-05"
+
+    ats_res = client.post(
+        "/api/cv/ats-score",
+        json={
+            "profile": prof,
+            "jd_text": "Looking for a React, Node.js, MongoDB, Docker, and Kubernetes engineer.",
+            "template_id": "harvard_classic",
+        },
+    )
+    assert ats_res.status_code == 200
+    ats = ats_res.json()
+    assert 0 <= ats["overall_score"] <= 100
+    assert "keyword_skill_score" in ats
+    assert "impact_action_score" in ats
+    assert "formatting_readability_score" in ats
+    assert "grammar_completeness_score" in ats
+    assert any(k.lower() == "kubernetes" for k in ats["missing_keywords"])
+    assert len(ats["weak_bullets"]) >= 1
+    assert len(ats["spelling_issues"]) >= 1
+
+    # 3. Proofread & Fix All Errors
+    pr_res = client.post("/api/cv/proofread", json={"profile": prof, "apply_fixes": True})
+    assert pr_res.status_code == 200
+    pr = pr_res.json()
+    assert len(pr["issues"]) >= 1
+    assert "the" in pr["corrected_profile"]["summary"].lower()
+    assert "teh" not in pr["corrected_profile"]["summary"].lower()
+
+    # 4. Enhance with AI (zero hallucination)
+    enh_res = client.post(
+        "/api/cv/enhance",
+        json={
+            "profile": pr["corrected_profile"],
+            "jd_text": "React Node.js MongoDB FastAPI",
+            "section": "tailor_all",
+        },
+    )
+    assert enh_res.status_code == 200
+    enhanced = enh_res.json()
+    assert enhanced["experiences"][0]["company"] == prof["experiences"][0]["company"]
+
+    # 5. Save profile, ingest JD, generate resume, export template PDF & DOCX
+    client.put("/api/profile", json=enhanced)
+    jd_res = client.post(
+        "/api/jds/ingest",
+        json={
+            "raw_text": "Hiring Full Stack Engineer with React, Node.js, MongoDB, and FastAPI.",
+            "role_title": "Full Stack Engineer",
+            "company_name": "TestCorp",
+        },
+    )
+    assert jd_res.status_code == 200
+    jd_id = jd_res.json()["jd_id"]
+
+    gen_res = client.post("/api/resumes/generate", json={"jd_id": jd_id})
+    assert gen_res.status_code == 200
+    resume_id = gen_res.json()["id"]
+
+    pdf_res = client.get(f"/api/resumes/{resume_id}/pdf?template=harvard_classic&accent=%231e40af")
+    assert pdf_res.status_code == 200
+    assert pdf_res.content[:4] == b"%PDF"
+
+    docx_res = client.get(f"/api/resumes/{resume_id}/docx?template=harvard_classic")
+    assert docx_res.status_code == 200
+    assert docx_res.content[:2] == b"PK"

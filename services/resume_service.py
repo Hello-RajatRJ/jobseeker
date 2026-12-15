@@ -8,6 +8,8 @@ from datetime import datetime
 from io import BytesIO
 from typing import Any
 
+from docx import Document
+from docx.shared import Inches, Pt, RGBColor
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -16,10 +18,11 @@ from reportlab.lib.units import inch
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from db.database import get_conn, init_db
-from services.jd_service import get_parsed_jd
+from services.jd_service import _deterministic_parse_jd, get_parsed_jd
 from services.llm_client import call_llm_json
 from services.matching_service import _canonical_skill
 from services.schemas import (
+    CVEnhanceRequest,
     MasterProfile,
     ParsedJD,
     ProjectItem,
@@ -28,6 +31,139 @@ from services.schemas import (
     TailoredResume,
     WorkExperience,
 )
+
+CV_TEMPLATES: dict[str, dict[str, Any]] = {
+    "harvard_classic": {
+        "id": "harvard_classic",
+        "name": "Harvard Classic",
+        "description": "Timeless academic/corporate single-column serif layout with clean horizontal dividers.",
+        "font_regular": "Times-Roman",
+        "font_bold": "Times-Bold",
+        "font_italic": "Times-Italic",
+        "css_font": "Georgia, 'Times New Roman', serif",
+        "align": "center",
+        "margin": 0.65,
+        "space_before": 12,
+        "order": ["summary", "education", "experience", "projects", "skills", "certifications"],
+    },
+    "faang_minimalist": {
+        "id": "faang_minimalist",
+        "name": "FAANG Tech Minimalist",
+        "description": "Ultra-clean, dense single-column sans-serif layout optimized for software engineers.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Inter, Arial, sans-serif",
+        "align": "center",
+        "margin": 0.55,
+        "space_before": 10,
+        "order": ["summary", "skills", "experience", "projects", "education", "certifications"],
+    },
+    "wall_street_exec": {
+        "id": "wall_street_exec",
+        "name": "Wall Street Executive",
+        "description": "Authoritative finance/consulting layout emphasizing leadership and quantified metrics.",
+        "font_regular": "Times-Roman",
+        "font_bold": "Times-Bold",
+        "font_italic": "Times-Italic",
+        "css_font": "Georgia, serif",
+        "align": "left",
+        "margin": 0.65,
+        "space_before": 11,
+        "order": ["summary", "experience", "education", "skills", "projects", "certifications"],
+    },
+    "modern_silicon_valley": {
+        "id": "modern_silicon_valley",
+        "name": "Modern Silicon Valley",
+        "description": "Clean single-column layout with subtle accent headers and scannable skill tags.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Inter, Calibri, sans-serif",
+        "align": "left",
+        "margin": 0.60,
+        "space_before": 12,
+        "order": ["summary", "skills", "experience", "projects", "education", "certifications"],
+    },
+    "corporate_standard": {
+        "id": "corporate_standard",
+        "name": "Corporate Standard",
+        "description": "Balanced, conservative layout preferred by enterprise HR teams & MNCs.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Calibri, Arial, sans-serif",
+        "align": "left",
+        "margin": 0.65,
+        "space_before": 11,
+        "order": ["summary", "experience", "skills", "education", "projects", "certifications"],
+    },
+    "chronological_pro": {
+        "id": "chronological_pro",
+        "name": "Chronological Pro",
+        "description": "Reverse-chronological layout highlighting career progression and tenure.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Arial, sans-serif",
+        "align": "left",
+        "margin": 0.60,
+        "space_before": 12,
+        "order": ["experience", "summary", "skills", "projects", "education", "certifications"],
+    },
+    "hybrid_impact": {
+        "id": "hybrid_impact",
+        "name": "Hybrid Impact",
+        "description": "Leads with core competencies and summary before diving into experience.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Inter, Arial, sans-serif",
+        "align": "center",
+        "margin": 0.60,
+        "space_before": 11,
+        "order": ["summary", "skills", "projects", "experience", "education", "certifications"],
+    },
+    "compact_one_pager": {
+        "id": "compact_one_pager",
+        "name": "Compact One-Pager",
+        "description": "High-efficiency spacing engineered to fit 4-7 years of experience onto one page.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Calibri, Arial, sans-serif",
+        "align": "center",
+        "margin": 0.45,
+        "space_before": 8,
+        "order": ["summary", "skills", "experience", "projects", "education", "certifications"],
+    },
+    "product_design_clean": {
+        "id": "product_design_clean",
+        "name": "Product & Design Clean",
+        "description": "Modern typography with clear visual hierarchy for PMs, analysts, and UI/UX roles.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Inter, Arial, sans-serif",
+        "align": "left",
+        "margin": 0.65,
+        "space_before": 13,
+        "order": ["summary", "projects", "experience", "skills", "education", "certifications"],
+    },
+    "graduate_fresher": {
+        "id": "graduate_fresher",
+        "name": "Graduate & Fresher Focus",
+        "description": "Elevates Education, Projects, and Technical Skills above experience for early-career.",
+        "font_regular": "Helvetica",
+        "font_bold": "Helvetica-Bold",
+        "font_italic": "Helvetica-Oblique",
+        "css_font": "Inter, Arial, sans-serif",
+        "align": "center",
+        "margin": 0.60,
+        "space_before": 11,
+        "order": ["summary", "education", "skills", "projects", "experience", "certifications"],
+    },
+}
 
 
 def get_master_profile(user_id: str) -> MasterProfile:
@@ -79,6 +215,7 @@ def verify_no_hallucinations(tailored: TailoredResume, master: MasterProfile) ->
         databases=_filter_skill_list(tailored.skills.databases),
         cloud_devops=_filter_skill_list(tailored.skills.cloud_devops),
         tools=_filter_skill_list(tailored.skills.tools),
+        soft_skills=_filter_skill_list(tailored.skills.soft_skills),
     )
 
     # Verify experiences against MasterProfile (company + role_title + dates cannot be fabricated)
@@ -154,6 +291,7 @@ def _deterministic_tailor_resume(master: MasterProfile, jd: ParsedJD) -> Tailore
         databases=_prioritize_skills(master.skills.databases, jd_keywords),
         cloud_devops=_prioritize_skills(master.skills.cloud_devops, jd_keywords),
         tools=_prioritize_skills(master.skills.tools, jd_keywords),
+        soft_skills=list(master.skills.soft_skills),
     )
 
     # Score & sort experiences/projects by JD relevance while keeping verified facts intact
@@ -404,64 +542,158 @@ async def regenerate_resume_section(
     return get_resume_version(user_id, resume_id)  # type: ignore[return-value]
 
 
-def generate_ats_pdf(resume: TailoredResume) -> bytes:
-    """Generate a clean, spacious, single-column ATS-standard PDF with selectable text."""
+async def enhance_cv_with_ai(req: CVEnhanceRequest) -> MasterProfile:
+    """Enhance a single section or tailor the entire MasterProfile to a JD without hallucinations."""
+    master = req.profile.model_copy(deep=True)
+    jd = _deterministic_parse_jd(req.jd_text) if req.jd_text.strip() else ParsedJD()
+    jd_kws = jd.mandatory_skills + jd.preferred_skills
+
+    if req.section == "tailor_all":
+        tailored = _deterministic_tailor_resume(master, jd)
+        llm_data = await call_llm_json(
+            "Tailor this MasterProfile summary and reorder skills to fit the target JD. "
+            "ZERO HALLUCINATION: never invent employers, skills, dates, or metrics.\n"
+            f"Profile: {master.model_dump_json()}\nJD: {jd.model_dump_json()}\n"
+            "Return JSON with keys: headline, summary."
+        )
+        if llm_data and isinstance(llm_data.get("summary"), str):
+            tailored.summary = llm_data["summary"].strip()
+        if llm_data and isinstance(llm_data.get("headline"), str):
+            tailored.headline = llm_data["headline"].strip()
+        verified = verify_no_hallucinations(tailored, master)
+        return MasterProfile(
+            personal=verified.personal,
+            headline=verified.headline,
+            summary=verified.summary,
+            skills=verified.skills,
+            experiences=verified.experiences,
+            projects=verified.projects,
+            education=verified.education,
+            certifications=verified.certifications,
+        )
+
+    if req.section == "summary":
+        matched = [s for s in master.all_verified_skills() if _canonical_skill(s) in {_canonical_skill(k) for k in jd_kws}]
+        llm_data = await call_llm_json(
+            f"Enhance this professional summary using strong action framing and verified skills ({', '.join(matched[:6])}). "
+            f"Guidance: {req.guidance or 'Tailor to target JD concisely.'}\n"
+            f"Summary: {master.summary}\nJD Role: {jd.role_title}\nReturn JSON: {{\"summary\": \"...\"}}"
+        )
+        if llm_data and isinstance(llm_data.get("summary"), str):
+            master.summary = llm_data["summary"].strip()
+        elif matched:
+            base = master.summary.strip().rstrip(".")
+            addition = f"Experienced with {', '.join(matched[:5])}."
+            master.summary = f"{base}. {addition}".strip(". ") + "." if base else addition
+        return master
+
+    if req.section == "experience_bullet" and 0 <= req.item_index < len(master.experiences):
+        exp = master.experiences[req.item_index]
+        if 0 <= req.bullet_index < len(exp.bullets):
+            orig = exp.bullets[req.bullet_index]
+            llm_data = await call_llm_json(
+                f"Rewrite this work bullet with a strong action verb without fabricating metrics. "
+                f"Guidance: {req.guidance or 'Concise and impact-focused.'}\n"
+                f"Bullet: {orig}\nReturn JSON: {{\"bullet\": \"...\"}}"
+            )
+            if llm_data and isinstance(llm_data.get("bullet"), str):
+                exp.bullets[req.bullet_index] = llm_data["bullet"].strip()
+            else:
+                cleaned = orig.strip()
+                if cleaned.lower().startswith(("worked on ", "responsible for ", "helped with ")):
+                    cleaned = re.sub(r"^(?:worked on|responsible for|helped with)\s+", "Engineered ", cleaned, flags=re.IGNORECASE)
+                exp.bullets[req.bullet_index] = cleaned
+        return master
+
+    if req.section == "project_description" and 0 <= req.item_index < len(master.projects):
+        proj = master.projects[req.item_index]
+        llm_data = await call_llm_json(
+            f"Enhance this project description truthfully using only facts in {proj.model_dump_json()}. "
+            f"Guidance: {req.guidance or 'Highlight architecture and tech stack.'}\nReturn JSON: {{\"description\": \"...\"}}"
+        )
+        if llm_data and isinstance(llm_data.get("description"), str):
+            proj.description = llm_data["description"].strip()
+        elif proj.tech_stack and not any(t.lower() in proj.description.lower() for t in proj.tech_stack):
+            proj.description = f"{proj.description.strip()} Built with {', '.join(proj.tech_stack[:5])}.".strip()
+        return master
+
+    return master
+
+
+def generate_ats_pdf(
+    resume: TailoredResume,
+    template_id: str = "faang_minimalist",
+    accent_color: str = "#0f172a",
+) -> bytes:
+    """Generate a selectable-text, single-column ATS PDF using one of 10 templates."""
+    tpl = CV_TEMPLATES.get(template_id, CV_TEMPLATES["faang_minimalist"])
+    margin = float(tpl["margin"])
+    font_reg = str(tpl["font_regular"])
+    font_bold = str(tpl["font_bold"])
+    font_ital = str(tpl["font_italic"])
+    header_align = TA_CENTER if tpl["align"] == "center" else TA_LEFT
+    space_before = int(tpl["space_before"])
+
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        leftMargin=0.65 * inch,
-        rightMargin=0.65 * inch,
-        topMargin=0.55 * inch,
-        bottomMargin=0.55 * inch,
-        title=f"{resume.personal.full_name} - Resume",
+        leftMargin=margin * inch,
+        rightMargin=margin * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+        title=f"{resume.personal.full_name or 'Candidate'} - Resume",
     )
 
     styles = getSampleStyleSheet()
     ink = colors.HexColor("#111827")
     muted = colors.HexColor("#475569")
-    rule_color = colors.HexColor("#94a3b8")
+    try:
+        accent = colors.HexColor(accent_color)
+    except Exception:
+        accent = colors.HexColor("#0f172a")
+    rule_color = accent
 
     name_style = ParagraphStyle(
-        "Name", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=18,
-        leading=22, alignment=TA_CENTER, textColor=ink, spaceAfter=2,
+        "Name", parent=styles["Normal"], fontName=font_bold, fontSize=17.5,
+        leading=21, alignment=header_align, textColor=accent, spaceAfter=2,
     )
     headline_style = ParagraphStyle(
-        "Headline", parent=styles["Normal"], fontName="Helvetica", fontSize=10,
-        leading=14, alignment=TA_CENTER, textColor=muted, spaceAfter=3,
+        "Headline", parent=styles["Normal"], fontName=font_reg, fontSize=10,
+        leading=13.5, alignment=header_align, textColor=muted, spaceAfter=3,
     )
     contact_style = ParagraphStyle(
-        "Contact", parent=styles["Normal"], fontName="Helvetica", fontSize=9,
-        leading=13, alignment=TA_CENTER, textColor=muted, spaceAfter=6,
+        "Contact", parent=styles["Normal"], fontName=font_reg, fontSize=8.8,
+        leading=12.5, alignment=header_align, textColor=muted, spaceAfter=6,
     )
     h2_style = ParagraphStyle(
-        "H2", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=10.5,
-        leading=14, textColor=ink, spaceBefore=12, spaceAfter=3,
+        "H2", parent=styles["Normal"], fontName=font_bold, fontSize=10.2,
+        leading=13.5, textColor=accent, spaceBefore=space_before, spaceAfter=3,
     )
     item_title = ParagraphStyle(
-        "ItemTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=9.8,
-        leading=13.5, textColor=ink,
+        "ItemTitle", parent=styles["Normal"], fontName=font_bold, fontSize=9.6,
+        leading=13, textColor=ink,
     )
     item_meta = ParagraphStyle(
-        "ItemMeta", parent=styles["Normal"], fontName="Helvetica", fontSize=9,
-        leading=13, alignment=TA_RIGHT, textColor=muted,
+        "ItemMeta", parent=styles["Normal"], fontName=font_reg, fontSize=8.8,
+        leading=12.5, alignment=TA_RIGHT, textColor=muted,
     )
     item_sub = ParagraphStyle(
-        "ItemSub", parent=styles["Normal"], fontName="Helvetica-Oblique", fontSize=9.2,
-        leading=12.5, textColor=muted, spaceAfter=2,
+        "ItemSub", parent=styles["Normal"], fontName=font_ital, fontSize=9,
+        leading=12, textColor=muted, spaceAfter=2,
     )
     body_style = ParagraphStyle(
-        "Body", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5,
-        leading=13.5, textColor=ink, spaceAfter=3,
+        "Body", parent=styles["Normal"], fontName=font_reg, fontSize=9.3,
+        leading=13, textColor=ink, spaceAfter=3,
     )
     bullet_style = ParagraphStyle(
-        "Bullet", parent=styles["Normal"], fontName="Helvetica", fontSize=9.3,
-        leading=13.2, textColor=ink, leftIndent=14, firstLineIndent=-8, spaceAfter=2.5,
+        "Bullet", parent=styles["Normal"], fontName=font_reg, fontSize=9.1,
+        leading=12.8, textColor=ink, leftIndent=14, firstLineIndent=-8, spaceAfter=2,
     )
 
     def _add_section_header(title_text: str) -> None:
         story.append(Paragraph(title_text, h2_style))
-        story.append(HRFlowable(width="100%", thickness=0.6, color=rule_color, spaceAfter=6))
+        story.append(HRFlowable(width="100%", thickness=0.6, color=rule_color, spaceAfter=5))
 
     def _add_split_header(left_html: str, right_text: str) -> None:
         tbl = Table(
@@ -497,59 +729,202 @@ def generate_ats_pdf(resume: TailoredResume) -> bytes:
     if contact_parts:
         story.append(Paragraph("  |  ".join(contact_parts), contact_style))
 
-    if resume.summary:
-        _add_section_header("PROFESSIONAL SUMMARY")
-        story.append(Paragraph(resume.summary, body_style))
+    def _render_summary() -> None:
+        if resume.summary:
+            _add_section_header("PROFESSIONAL SUMMARY")
+            story.append(Paragraph(resume.summary, body_style))
 
-    skill_lines = [
-        ("Languages", resume.skills.languages),
-        ("Frameworks & Libraries", resume.skills.frameworks),
-        ("Databases", resume.skills.databases),
-        ("Cloud & DevOps", resume.skills.cloud_devops),
-        ("Tools & Platforms", resume.skills.tools),
-    ]
-    non_empty_skills = [(label, vals) for label, vals in skill_lines if vals]
-    if non_empty_skills:
-        _add_section_header("TECHNICAL SKILLS")
-        for label, vals in non_empty_skills:
-            story.append(Paragraph(f"<b>{label}:</b> {', '.join(vals)}", body_style))
+    def _render_skills() -> None:
+        skill_lines = [
+            ("Technical Languages", resume.skills.languages),
+            ("Frameworks & Libraries", resume.skills.frameworks),
+            ("Databases", resume.skills.databases),
+            ("Cloud & DevOps", resume.skills.cloud_devops),
+            ("Tools & Platforms", resume.skills.tools),
+            ("Soft Skills", resume.skills.soft_skills),
+        ]
+        non_empty = [(label, vals) for label, vals in skill_lines if vals]
+        if non_empty:
+            _add_section_header("SKILLS")
+            for label, vals in non_empty:
+                story.append(Paragraph(f"<b>{label}:</b> {', '.join(vals)}", body_style))
 
-    if resume.experiences:
-        _add_section_header("EXPERIENCE")
-        for exp in resume.experiences:
-            dates = f"{exp.start_date} – {'Present' if exp.current else exp.end_date}".strip(" –")
-            _add_split_header(f"{exp.role_title} — {exp.company}", dates)
-            if exp.location:
-                story.append(Paragraph(exp.location, item_sub))
-            for b in exp.bullets:
-                story.append(Paragraph(f"-  {b}", bullet_style))
-            story.append(Spacer(1, 6))
+    def _render_experience() -> None:
+        if resume.experiences:
+            _add_section_header("WORK EXPERIENCE")
+            for exp in resume.experiences:
+                dates = f"{exp.start_date} – {'Present' if exp.current else exp.end_date}".strip(" –")
+                _add_split_header(f"{exp.role_title} — {exp.company}", dates)
+                if exp.location:
+                    story.append(Paragraph(exp.location, item_sub))
+                for b in exp.bullets:
+                    story.append(Paragraph(f"-  {b}", bullet_style))
+                story.append(Spacer(1, 5))
 
-    if resume.projects:
-        _add_section_header("PROJECTS")
-        for proj in resume.projects:
-            stack = ", ".join(proj.tech_stack)
-            _add_split_header(proj.title, stack)
-            if proj.description:
-                story.append(Paragraph(proj.description, body_style))
-            for b in proj.bullets:
-                story.append(Paragraph(f"-  {b}", bullet_style))
-            story.append(Spacer(1, 5))
+    def _render_projects() -> None:
+        if resume.projects:
+            _add_section_header("PROJECTS")
+            for proj in resume.projects:
+                stack = ", ".join(proj.tech_stack)
+                _add_split_header(proj.title, stack)
+                if proj.description:
+                    story.append(Paragraph(proj.description, body_style))
+                for b in proj.bullets:
+                    story.append(Paragraph(f"-  {b}", bullet_style))
+                story.append(Spacer(1, 4))
 
-    if resume.education:
-        _add_section_header("EDUCATION")
-        for edu in resume.education:
-            dates = f"{edu.start_date} – {edu.end_date}".strip(" –")
-            _add_split_header(f"{edu.degree} — {edu.institution}", dates)
-            if edu.score:
-                story.append(Paragraph(f"Score: {edu.score}", item_sub))
-            story.append(Spacer(1, 3))
+    def _render_education() -> None:
+        if resume.education:
+            _add_section_header("EDUCATION")
+            for edu in resume.education:
+                dates = f"{edu.start_date} – {edu.end_date}".strip(" –")
+                _add_split_header(f"{edu.degree} — {edu.institution}", dates)
+                if edu.score:
+                    story.append(Paragraph(f"Score: {edu.score}", item_sub))
+                story.append(Spacer(1, 3))
 
-    if resume.certifications:
-        _add_section_header("CERTIFICATIONS")
-        for cert in resume.certifications:
-            issuer = f" — {cert.issuer}" if cert.issuer else ""
-            _add_split_header(f"{cert.name}{issuer}", cert.date)
+    def _render_certifications() -> None:
+        if resume.certifications:
+            _add_section_header("CERTIFICATIONS & AWARDS")
+            for cert in resume.certifications:
+                issuer = f" — {cert.issuer}" if cert.issuer else ""
+                _add_split_header(f"{cert.name}{issuer}", cert.date)
+
+    renderers = {
+        "summary": _render_summary,
+        "skills": _render_skills,
+        "experience": _render_experience,
+        "projects": _render_projects,
+        "education": _render_education,
+        "certifications": _render_certifications,
+    }
+    for sec in tpl["order"]:
+        renderers[sec]()
 
     doc.build(story)
     return buffer.getvalue()
+
+
+def generate_ats_docx(
+    resume: TailoredResume,
+    template_id: str = "faang_minimalist",
+) -> bytes:
+    """Generate an editable, ATS-friendly .docx document using python-docx."""
+    tpl = CV_TEMPLATES.get(template_id, CV_TEMPLATES["faang_minimalist"])
+    doc = Document()
+
+    for section in doc.sections:
+        margin_in = float(tpl["margin"])
+        section.top_margin = Inches(0.55)
+        section.bottom_margin = Inches(0.55)
+        section.left_margin = Inches(margin_in)
+        section.right_margin = Inches(margin_in)
+
+    name_p = doc.add_paragraph()
+    name_run = name_p.add_run(resume.personal.full_name or "Candidate Name")
+    name_run.bold = True
+    name_run.font.size = Pt(18)
+    name_run.font.color.rgb = RGBColor(0x0F, 0x17, 0x2A)
+
+    if resume.headline:
+        hp = doc.add_paragraph(resume.headline)
+        hp.runs[0].font.size = Pt(10.5)
+
+    contact_parts = [
+        p for p in (
+            resume.personal.location,
+            resume.personal.phone,
+            resume.personal.email,
+            resume.personal.linkedin_url,
+            resume.personal.github_url,
+            resume.personal.portfolio_url,
+        ) if p
+    ]
+    if contact_parts:
+        cp = doc.add_paragraph(" | ".join(contact_parts))
+        cp.runs[0].font.size = Pt(9.5)
+
+    def _heading(text: str) -> None:
+        h = doc.add_paragraph()
+        h.paragraph_format.space_before = Pt(10)
+        h.paragraph_format.space_after = Pt(3)
+        r = h.add_run(text)
+        r.bold = True
+        r.font.size = Pt(11)
+
+    def _d_summary() -> None:
+        if resume.summary:
+            _heading("PROFESSIONAL SUMMARY")
+            doc.add_paragraph(resume.summary)
+
+    def _d_skills() -> None:
+        skill_lines = [
+            ("Technical Languages", resume.skills.languages),
+            ("Frameworks & Libraries", resume.skills.frameworks),
+            ("Databases", resume.skills.databases),
+            ("Cloud & DevOps", resume.skills.cloud_devops),
+            ("Tools & Platforms", resume.skills.tools),
+            ("Soft Skills", resume.skills.soft_skills),
+        ]
+        non_empty = [(k, v) for k, v in skill_lines if v]
+        if non_empty:
+            _heading("SKILLS")
+            for k, v in non_empty:
+                p = doc.add_paragraph()
+                r = p.add_run(f"{k}: ")
+                r.bold = True
+                p.add_run(", ".join(v))
+
+    def _d_exp() -> None:
+        if resume.experiences:
+            _heading("WORK EXPERIENCE")
+            for exp in resume.experiences:
+                dates = f"{exp.start_date} - {'Present' if exp.current else exp.end_date}".strip(" -")
+                p = doc.add_paragraph()
+                r = p.add_run(f"{exp.role_title} - {exp.company} ({dates})")
+                r.bold = True
+                for b in exp.bullets:
+                    doc.add_paragraph(b, style="List Bullet")
+
+    def _d_proj() -> None:
+        if resume.projects:
+            _heading("PROJECTS")
+            for proj in resume.projects:
+                p = doc.add_paragraph()
+                stack = f" ({', '.join(proj.tech_stack)})" if proj.tech_stack else ""
+                r = p.add_run(f"{proj.title}{stack}")
+                r.bold = True
+                if proj.description:
+                    doc.add_paragraph(proj.description)
+                for b in proj.bullets:
+                    doc.add_paragraph(b, style="List Bullet")
+
+    def _d_edu() -> None:
+        if resume.education:
+            _heading("EDUCATION")
+            for edu in resume.education:
+                dates = f"{edu.start_date} - {edu.end_date}".strip(" -")
+                score = f" | {edu.score}" if edu.score else ""
+                doc.add_paragraph(f"{edu.degree} - {edu.institution} ({dates}){score}")
+
+    def _d_certs() -> None:
+        if resume.certifications:
+            _heading("CERTIFICATIONS & AWARDS")
+            for cert in resume.certifications:
+                issuer = f" - {cert.issuer}" if cert.issuer else ""
+                doc.add_paragraph(f"{cert.name}{issuer} ({cert.date})")
+
+    docx_renderers = {
+        "summary": _d_summary,
+        "skills": _d_skills,
+        "experience": _d_exp,
+        "projects": _d_proj,
+        "education": _d_edu,
+        "certifications": _d_certs,
+    }
+    for sec in tpl["order"]:
+        docx_renderers[sec]()
+
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()

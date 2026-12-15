@@ -23,11 +23,15 @@ from services.company_service import (
     list_company_rankings,
     upsert_company_ranking,
 )
+from services.ats_engine import compute_ats_score, proofread_profile
 from services.cv_parser import extract_text_from_upload, parse_cv_to_master_profile
 from services.jd_service import get_parsed_jd, ingest_and_parse_jd
 from services.matching_service import compute_match_report
 from services.resume_service import (
+    CV_TEMPLATES,
+    enhance_cv_with_ai,
     generate_and_save_resume,
+    generate_ats_docx,
     generate_ats_pdf,
     get_master_profile,
     get_resume_version,
@@ -39,10 +43,15 @@ from services.schemas import (
     ApplicationConfirmRequest,
     ApplicationCreateRequest,
     ApplicationStatusUpdateRequest,
+    ATSScoreBreakdown,
+    ATSScoreRequest,
+    CVEnhanceRequest,
     JDIngestRequest,
     MasterProfile,
     MatchReport,
     ParsedJD,
+    ProofreadRequest,
+    ProofreadResponse,
     RegenerateSectionRequest,
     ResumeGenerateRequest,
     ResumeUpdateRequest,
@@ -196,6 +205,8 @@ async def regenerate_section(
 @router.get("/resumes/{resume_id}/pdf")
 async def download_resume_pdf(
     resume_id: str,
+    template: str = Query(default="faang_minimalist"),
+    accent: str = Query(default="#0f172a"),
     user_id: str = Depends(get_current_user_id),
 ) -> Response:
     """Render and download an ATS-parseable single-column PDF for a resume version."""
@@ -203,12 +214,32 @@ async def download_resume_pdf(
     if rec is None:
         raise HTTPException(status_code=404, detail="Resume version not found.")
     resume = TailoredResume(**rec["resume"])
-    pdf_bytes = generate_ats_pdf(resume)
+    pdf_bytes = generate_ats_pdf(resume, template_id=template, accent_color=accent)
     safe_name = (resume.personal.full_name or "resume").replace(" ", "_")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{safe_name}_{resume_id}.pdf"'},
+    )
+
+
+@router.get("/resumes/{resume_id}/docx")
+async def download_resume_docx(
+    resume_id: str,
+    template: str = Query(default="faang_minimalist"),
+    user_id: str = Depends(get_current_user_id),
+) -> Response:
+    """Render and download an editable ATS-safe .docx file for a resume version."""
+    rec = get_resume_version(user_id, resume_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Resume version not found.")
+    resume = TailoredResume(**rec["resume"])
+    docx_bytes = generate_ats_docx(resume, template_id=template)
+    safe_name = (resume.personal.full_name or "resume").replace(" ", "_")
+    return Response(
+        content=docx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_{resume_id}.docx"'},
     )
 
 
@@ -303,3 +334,43 @@ async def remove_company_ranking(
     if not deleted:
         raise HTTPException(status_code=404, detail="Company ranking not found.")
     return {"deleted": True, "id": ranking_id}
+
+
+@router.get("/cv/templates")
+async def list_cv_templates(
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """Return the 10 recruiter-approved ATS CV templates."""
+    return {"templates": list(CV_TEMPLATES.values())}
+
+
+@router.post("/cv/ats-score", response_model=ATSScoreBreakdown)
+async def score_cv_ats(
+    req: ATSScoreRequest,
+    user_id: str = Depends(get_current_user_id),
+) -> ATSScoreBreakdown:
+    """Compute live 4-part hybrid ATS Compatibility & JD Match score (0-100)."""
+    profile = req.profile or get_master_profile(user_id)
+    return compute_ats_score(profile, jd_text=req.jd_text, template_id=req.template_id)
+
+
+@router.post("/cv/enhance", response_model=MasterProfile)
+async def enhance_cv_section_or_full(
+    req: CVEnhanceRequest,
+    user_id: str = Depends(get_current_user_id),
+) -> MasterProfile:
+    """Enhance a single CV section or tailor the entire CV to the JD without hallucination."""
+    try:
+        return await enhance_cv_with_ai(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/cv/proofread", response_model=ProofreadResponse)
+async def proofread_cv(
+    req: ProofreadRequest,
+    user_id: str = Depends(get_current_user_id),
+) -> ProofreadResponse:
+    """Run AI/deterministic spell-check, tense, and grammar guardian on the profile."""
+    profile = req.profile or get_master_profile(user_id)
+    return await proofread_profile(profile, apply_fixes=req.apply_fixes)

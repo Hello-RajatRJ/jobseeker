@@ -181,6 +181,28 @@
     }
     .badge-missing { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
     .sub-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .cv-dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.4); border-radius: 12px; padding: 20px;
+      text-align: center; background: rgba(56, 189, 248, 0.04); transition: all 0.2s ease; cursor: pointer;
+    }
+    .cv-dropzone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); transform: scale(1.01); }
+    .ats-floating-gauge {
+      position: sticky; top: 12px; z-index: 20; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.3);
+    }
+    .ats-metric-track { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; margin-top: 4px; }
+    .ats-metric-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.35s ease; }
+    .a4-preview-wrap { overflow: auto; max-height: 760px; background: #1e293b; border-radius: 10px; padding: 16px; border: 1px solid var(--border); }
+    .ats-paper { transform-origin: top left; transition: transform 0.2s ease; position: relative; }
+    .ats-page-break { border-top: 1px dashed #ef4444; margin: 18px 0; position: relative; text-align: center; }
+    .ats-page-break span { background: #fff; color: #ef4444; font-size: 0.68rem; font-weight: 700; padding: 0 8px; position: relative; top: -9px; text-transform: uppercase; }
+    .tpl-harvard_classic { font-family: Georgia, "Times New Roman", serif; }
+    .tpl-wall_street_exec { font-family: Georgia, "Times New Roman", serif; line-height: 1.48; }
+    .tpl-compact_one_pager { padding: 20px 24px; font-size: 0.8rem; line-height: 1.38; }
+    .tpl-modern_silicon_valley h3, .tpl-product_design_clean h3 { border-bottom-width: 2px; }
+    .tpl-chronological_pro .ats-row-head { flex-direction: row-reverse; justify-content: flex-end; gap: 16px; }
+    .pill-addable { cursor: pointer; transition: transform 0.12s; }
+    .pill-addable:hover { transform: translateY(-1px); filter: brightness(1.15); }
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
     .spinner {
@@ -545,60 +567,83 @@
     <!-- Tab 4: CV Maker & Master Profile Builder -->
     <section id="profileTab" class="tab-panel" style="display:none;">
       <div class="card">
-        <div class="section-title">Upload Existing CV (PDF, DOCX, or TXT)</div>
-        <div class="subtitle" style="margin-bottom:10px;">Upload your current resume to auto-fill your Master Profile below, then customize or tailor it to any job.</div>
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <input id="cvFileInput" type="file" accept=".pdf,.docx,.txt,.md" style="max-width:340px; padding:7px; background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--text);" />
-          <button id="uploadCvBtn" class="btn btn-primary" type="button">Upload &amp; Auto-Fill CV</button>
-          <span id="cvUploadStatus" class="subtitle" style="margin:0;"></span>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <div class="section-title" style="margin:0;">1. Upload Existing CV or Start from Scratch</div>
+            <div class="subtitle">Drag &amp; drop a PDF, DOCX, or TXT resume to auto-extract structured fields, or build from scratch.</div>
+          </div>
+          <button id="startScratchBtn" type="button" class="btn">Start from Scratch</button>
+        </div>
+        <div id="cvDropzone" class="cv-dropzone">
+          <div style="font-weight:700; font-size:0.95rem; margin-bottom:4px;">Drop your CV here (.pdf, .docx, .txt) or click to browse</div>
+          <div class="subtitle" style="margin-bottom:10px;">AI parser extracts Contact, Summary, Experience, Projects, Skills, Education &amp; Certifications</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center;">
+            <input id="cvFileInput" type="file" accept=".pdf,.docx,.txt,.md" style="max-width:320px; padding:6px; background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--text);" />
+            <button id="uploadCvBtn" class="btn btn-primary" type="button">Upload &amp; Auto-Fill CV</button>
+          </div>
+          <div id="cvUploadStatus" class="subtitle" style="margin-top:8px;"></div>
         </div>
       </div>
+
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
-            <div class="section-title" style="margin:0;">CV Maker &amp; Master Profile (Single Source of Truth)</div>
-            <div class="subtitle">AI resume generation strictly uses verified facts from this profile—zero hallucinations.</div>
+            <div class="section-title" style="margin:0;">2. Master Profile &amp; AI Proofreading Guardian</div>
+            <div class="subtitle">Zero-hallucination single source of truth. Run spell/grammar check or enhance sections with AI.</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="proofreadBtn" type="button" class="btn">Check Spelling &amp; Grammar</button>
+            <button id="fixAllGrammarBtn" type="button" class="btn" style="display:none; border-color:var(--green); color:#86efac;">Fix All Errors</button>
             <button id="saveProfileBtn" class="btn btn-primary">Save Master Profile</button>
-            <button type="button" class="btn" onclick="document.querySelector('[data-tab=&quot;studioTab&quot;]').click()">Open AI Resume Studio &rarr;</button>
+            <button type="button" class="btn" onclick="document.querySelector('[data-tab=&quot;studioTab&quot;]').click()">Open AI CV Studio &rarr;</button>
           </div>
         </div>
         <div id="profileSaveMsg" class="subtitle" style="margin-bottom:10px; color:var(--green);"></div>
+        <div id="proofreadResultsBox" class="sub-card" style="display:none; border-color:rgba(245,158,11,0.45);"></div>
 
         <div class="grid-form">
-          <div><label>Full Name</label><input id="profName" type="text" placeholder="Rajat Sharma" /></div>
-          <div><label>Email</label><input id="profEmail" type="text" placeholder="rajat@example.com" /></div>
+          <div><label>Full Name</label><input id="profName" type="text" placeholder="Full Name" /></div>
+          <div><label>Email</label><input id="profEmail" type="text" placeholder="email@example.com" /></div>
           <div><label>Phone</label><input id="profPhone" type="text" placeholder="+91-9876543210" /></div>
-          <div><label>Location</label><input id="profLocation" type="text" placeholder="Mohali, Punjab" /></div>
-          <div><label>LinkedIn URL</label><input id="profLinkedin" type="text" /></div>
-          <div><label>GitHub URL</label><input id="profGithub" type="text" /></div>
-          <div><label>Portfolio URL</label><input id="profPortfolio" type="text" /></div>
-          <div><label>Headline</label><input id="profHeadline" type="text" placeholder="Full Stack MERN & Agentic AI Engineer" /></div>
+          <div><label>Location</label><input id="profLocation" type="text" placeholder="City, State" /></div>
+          <div><label>LinkedIn URL</label><input id="profLinkedin" type="text" placeholder="https://linkedin.com/in/..." /></div>
+          <div><label>GitHub URL</label><input id="profGithub" type="text" placeholder="https://github.com/..." /></div>
+          <div><label>Portfolio URL</label><input id="profPortfolio" type="text" placeholder="https://..." /></div>
+          <div><label>Target Job Title / Headline</label><input id="profHeadline" type="text" placeholder="Senior Full Stack Engineer" /></div>
         </div>
         <div style="margin-top:12px;">
-          <label>Professional Summary</label>
-          <textarea id="profSummary" rows="3" placeholder="Concise factual overview of your experience..."></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="margin:0;">Professional Summary</label>
+            <button type="button" class="btn" style="padding:4px 10px; font-size:0.75rem;" onclick="enhanceProfileSection('summary')">Enhance with AI</button>
+          </div>
+          <textarea id="profSummary" rows="3" style="margin-top:6px;" placeholder="Concise factual overview of your experience and measurable impact..."></textarea>
         </div>
 
-        <div class="section-title" style="margin-top:18px;">Categorized Technical Skills (comma-separated)</div>
+        <div class="section-title" style="margin-top:18px;">Categorized Skills (comma-separated)</div>
         <div class="grid-form">
           <div><label>Languages</label><input id="profLangs" type="text" placeholder="Python, JavaScript, TypeScript" /></div>
           <div><label>Frameworks</label><input id="profFrameworks" type="text" placeholder="React, Node.js, FastAPI, Next.js" /></div>
           <div><label>Databases</label><input id="profDbs" type="text" placeholder="MongoDB, PostgreSQL, Redis" /></div>
           <div><label>Cloud &amp; DevOps</label><input id="profCloud" type="text" placeholder="AWS, Docker, Git" /></div>
-          <div><label>AI / Automation Tools</label><input id="profTools" type="text" placeholder="LangChain, LangGraph, n8n, Playwright" /></div>
+          <div><label>Tools &amp; AI</label><input id="profTools" type="text" placeholder="LangChain, n8n, Playwright" /></div>
+          <div><label>Soft Skills</label><input id="profSoftSkills" type="text" placeholder="Leadership, Agile Collaboration, Mentorship" /></div>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:8px;">
           <div class="section-title" style="margin:0;">Work Experience</div>
-          <button type="button" class="btn" onclick="addExpRow()">+ Add Experience</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" onclick="enhanceProfileSection('experience_bullet')">Enhance Bullets with AI</button>
+            <button type="button" class="btn" onclick="addExpRow()">+ Add Experience</button>
+          </div>
         </div>
         <div id="profExperiences"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:8px;">
           <div class="section-title" style="margin:0;">Projects</div>
-          <button type="button" class="btn" onclick="addProjRow()">+ Add Project</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" onclick="enhanceProfileSection('project_description')">Enhance Projects with AI</button>
+            <button type="button" class="btn" onclick="addProjRow()">+ Add Project</button>
+          </div>
         </div>
         <div id="profProjects"></div>
 
@@ -614,19 +659,65 @@
       </div>
     </section>
 
-    <!-- Tab 5: AI Resume Studio & Match Intelligence -->
+    <!-- Tab 5: AI CV Maker & Resume Studio -->
     <section id="studioTab" class="tab-panel" style="display:none;">
       <div class="card">
-        <div class="section-title">1. Import Job Description &amp; Run Match Intelligence</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">1. Target Job Description (JD) &amp; Live ATS Scoring</div>
+          <button id="tailorEntireCvBtn" type="button" class="btn btn-primary">Tailor Entire CV to JD</button>
+        </div>
         <div class="grid-form">
-          <div><label>Role Title (Optional Hint)</label><input id="jdRoleHint" type="text" placeholder="Senior MERN Developer" /></div>
-          <div><label>Company Name (Optional Hint)</label><input id="jdCompanyHint" type="text" placeholder="Net Solutions" /></div>
+          <div><label>Role Title (Optional Hint)</label><input id="jdRoleHint" type="text" placeholder="Senior Full Stack Engineer" /></div>
+          <div><label>Company Name (Optional Hint)</label><input id="jdCompanyHint" type="text" placeholder="Target Company" /></div>
           <div><label>Job Apply URL (Optional)</label><input id="jdUrlInput" type="text" placeholder="https://..." /></div>
           <div><button id="analyzeJdBtn" class="btn btn-primary" style="width:100%; justify-content:center;">Analyze JD &amp; Score Match</button></div>
         </div>
         <div style="margin-top:10px;">
-          <label>Paste Full Job Description Text (or leave blank to import from URL)</label>
-          <textarea id="jdRawText" rows="4" placeholder="Paste job description here..."></textarea>
+          <label>Paste Full Job Description Text (Live ATS Score updates automatically as you type)</label>
+          <textarea id="jdRawText" rows="4" placeholder="Paste target job description here..."></textarea>
+        </div>
+        <div id="jdQuickPills" class="badges" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- Floating Live ATS Score Gauge -->
+      <div id="atsFloatingGauge" class="ats-floating-gauge">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:18px;">
+          <div style="text-align:center;">
+            <div id="liveAtsRing" class="score-ring">0%</div>
+            <div class="subtitle" style="margin-top:4px;">Live ATS Score</div>
+          </div>
+          <div style="flex:1; min-width:240px; display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.76rem;"><span>Keywords (40%)</span><strong id="atsKwVal">0%</strong></div>
+              <div class="ats-metric-track"><div id="atsKwBar" class="ats-metric-fill" style="width:0%;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.76rem;"><span>Impact (25%)</span><strong id="atsImpactVal">0%</strong></div>
+              <div class="ats-metric-track"><div id="atsImpactBar" class="ats-metric-fill" style="width:0%;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.76rem;"><span>Readability (20%)</span><strong id="atsReadVal">0%</strong></div>
+              <div class="ats-metric-track"><div id="atsReadBar" class="ats-metric-fill" style="width:0%;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.76rem;"><span>Grammar (15%)</span><strong id="atsGramVal">0%</strong></div>
+              <div class="ats-metric-track"><div id="atsGramBar" class="ats-metric-fill" style="width:0%;"></div></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="refreshAtsBtn" type="button" class="btn">Recalculate ATS</button>
+            <button id="studioFixGrammarBtn" type="button" class="btn" style="display:none; border-color:var(--green); color:#86efac;">Fix Spelling/Grammar</button>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:0.8rem;">
+          <div style="flex:1; min-width:220px;">
+            <span style="color:var(--muted); font-weight:700;">Missing Keywords (click to add to Skills):</span>
+            <div id="atsMissingKwPills" class="badges" style="margin-top:4px;"></div>
+          </div>
+          <div style="flex:1; min-width:220px;">
+            <span style="color:var(--muted); font-weight:700;">Actionable Checklist:</span>
+            <ul id="atsChecklistUl" style="margin:4px 0 0; padding-left:16px; color:var(--muted);"></ul>
+          </div>
         </div>
       </div>
 
@@ -662,11 +753,19 @@
 
       <div id="resumeStudioPanel" class="card" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <div class="section-title" style="margin:0;">3. Split-Screen Resume Studio &amp; One-Click Apply</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="toggleDiffBtn" class="btn">Toggle Master Diff</button>
+          <div class="section-title" style="margin:0;">3. Split-Screen A4 Preview, 10 Templates &amp; Export</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="cvTemplateSelect" style="width:auto;" title="Choose ATS Template"></select>
+            <input id="cvAccentColor" type="color" value="#0f172a" title="Accent Color" style="width:38px; height:34px; padding:2px; background:var(--bg); border:1px solid var(--border); border-radius:6px; cursor:pointer;" />
+            <select id="cvZoomSelect" style="width:auto;" title="Preview Zoom">
+              <option value="0.75">75%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.25">125%</option>
+            </select>
+            <button id="toggleDiffBtn" class="btn">Master Diff</button>
             <button id="saveResumeBtn" class="btn">Save Edits</button>
-            <a id="downloadPdfLink" class="btn" href="#" target="_blank">Download ATS PDF</a>
+            <a id="downloadPdfLink" class="btn btn-primary" href="#" target="_blank">Export PDF</a>
+            <a id="downloadDocxLink" class="btn" href="#" target="_blank">Export .DOCX</a>
             <select id="applyChannelSelect" style="width:auto;">
               <option value="EXTERNAL_REDIRECT">External Redirect (Track &amp; Confirm)</option>
               <option value="NATIVE">Native Platform Submit</option>
@@ -681,7 +780,7 @@
             <input id="studioHeadline" type="text" />
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
               <label style="margin:0;">Tailored Summary</label>
-              <button class="btn" style="padding:4px 8px; font-size:0.75rem;" onclick="regenSection('summary')">Regenerate Summary with AI</button>
+              <button class="btn" style="padding:4px 8px; font-size:0.75rem;" onclick="regenSection('summary')">Enhance Summary with AI</button>
             </div>
             <textarea id="studioSummary" rows="4" style="margin-top:5px;"></textarea>
             <div style="margin-top:10px;">
@@ -694,7 +793,9 @@
             <div id="studioLockNote" class="subtitle" style="margin-top:10px;"></div>
           </div>
           <div>
-            <div id="atsPreviewPane" class="ats-paper"></div>
+            <div class="a4-preview-wrap">
+              <div id="atsPreviewPane" class="ats-paper tpl-faang_minimalist"></div>
+            </div>
             <div id="diffPreviewPane" class="sub-card" style="display:none; max-height:680px; overflow-y:auto;"></div>
           </div>
         </div>
@@ -1403,6 +1504,7 @@
       el("profDbs").value = (sk.databases || []).join(", ");
       el("profCloud").value = (sk.cloud_devops || []).join(", ");
       el("profTools").value = (sk.tools || []).join(", ");
+      el("profSoftSkills").value = (sk.soft_skills || []).join(", ");
 
       el("profExperiences").innerHTML = "";
       (masterProfile.experiences || []).forEach(addExpRow);
@@ -1414,8 +1516,8 @@
       (masterProfile.certifications || []).forEach(addCertRow);
     }
 
-    async function saveProfile() {
-      const payload = {
+    function buildProfilePayload() {
+      return {
         personal: {
           full_name: el("profName").value.trim(),
           email: el("profEmail").value.trim(),
@@ -1433,6 +1535,7 @@
           databases: splitCsv(el("profDbs").value),
           cloud_devops: splitCsv(el("profCloud").value),
           tools: splitCsv(el("profTools").value),
+          soft_skills: splitCsv(el("profSoftSkills").value),
         },
         experiences: [...document.querySelectorAll(".exp-row")].map((row) => ({
           company: row.querySelector(".exp-company").value.trim(),
@@ -1466,7 +1569,10 @@
           date: row.querySelector(".cert-date").value.trim(),
         })).filter((c) => c.name),
       };
+    }
 
+    async function saveProfile() {
+      const payload = buildProfilePayload();
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1475,6 +1581,7 @@
       masterProfile = await res.json();
       el("profileSaveMsg").textContent = "Master Profile saved cleanly.";
       setTimeout(() => (el("profileSaveMsg").textContent = ""), 3500);
+      scheduleLiveAtsScore();
     }
 
     window.sendJobToStudio = async function(idx) {
@@ -1540,40 +1647,73 @@
       loadResumeIntoStudio();
     }
 
+    let atsTemplatesList = [];
+
+    async function loadCvTemplates() {
+      if (atsTemplatesList.length) return;
+      const res = await fetch("/api/cv/templates");
+      if (!res.ok) return;
+      const data = await res.json();
+      atsTemplatesList = data.templates || [];
+      el("cvTemplateSelect").innerHTML = atsTemplatesList
+        .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
+        .join("");
+    }
+
+    function updateDownloadLinks() {
+      if (!activeResumeRecord) return;
+      const tpl = el("cvTemplateSelect").value || "faang_minimalist";
+      const accent = encodeURIComponent(el("cvAccentColor").value || "#0f172a");
+      el("downloadPdfLink").href = `/api/resumes/${activeResumeRecord.id}/pdf?template=${encodeURIComponent(tpl)}&accent=${accent}`;
+      el("downloadDocxLink").href = `/api/resumes/${activeResumeRecord.id}/docx?template=${encodeURIComponent(tpl)}`;
+    }
+
     function loadResumeIntoStudio() {
       if (!activeResumeRecord) return;
       const r = activeResumeRecord.resume;
       el("resumeStudioPanel").style.display = "block";
       el("studioHeadline").value = r.headline || "";
       el("studioSummary").value = r.summary || "";
-      el("downloadPdfLink").href = `/api/resumes/${activeResumeRecord.id}/pdf`;
+      updateDownloadLinks();
       el("studioLockNote").textContent = activeResumeRecord.is_locked
         ? "This resume version is locked (submitted with an application)."
         : "Source-mapping verified: 0 fabricated employers/skills.";
       renderAtsPreview(r);
       renderDiffView(r, activeResumeRecord.master_snapshot);
+      scheduleLiveAtsScore();
     }
 
     function renderAtsPreview(r) {
       const p = r.personal || {};
       const sk = r.skills || {};
+      const tpl = el("cvTemplateSelect").value || "faang_minimalist";
+      const accent = el("cvAccentColor").value || "#0f172a";
+      const zoom = el("cvZoomSelect").value || "1";
+      const pane = el("atsPreviewPane");
+      pane.className = `ats-paper tpl-${tpl}`;
+      pane.style.transform = `scale(${zoom})`;
+      pane.style.width = `${100 / Number(zoom)}%`;
+
       const skillRows = [
         ["Languages", sk.languages],
         ["Frameworks", sk.frameworks],
         ["Databases", sk.databases],
         ["Cloud & DevOps", sk.cloud_devops],
-        ["Tools", sk.tools],
+        ["Tools & AI", sk.tools],
+        ["Soft Skills", sk.soft_skills],
       ].filter(([, arr]) => arr && arr.length);
 
-      el("atsPreviewPane").innerHTML = `
-        <div class="ats-header">
-          <h2>${escapeHtml(p.full_name || "Candidate Name")}</h2>
-          ${r.headline ? `<div style="color:#334155; font-size:0.92rem; margin-bottom:3px;">${escapeHtml(r.headline)}</div>` : ""}
-          <div style="color:#475569; font-size:0.8rem;">${[p.location, p.phone, p.email, p.linkedin_url, p.github_url, p.portfolio_url].filter(Boolean).map(escapeHtml).join(" &bull; ")}</div>
-        </div>
-        ${r.summary ? `<h3>Professional Summary</h3><p style="margin:0 0 6px;">${escapeHtml(r.summary)}</p>` : ""}
-        ${skillRows.length ? `<h3>Technical Skills</h3>${skillRows.map(([k, v]) => `<div style="margin-bottom:3px;"><strong>${k}:</strong> ${v.map(escapeHtml).join(", ")}</div>`).join("")}` : ""}
-        ${(r.experiences || []).length ? `<h3>Experience</h3>${r.experiences.map((e) => `
+      const h3Style = `style="color:${escapeHtml(accent)}; border-bottom-color:${escapeHtml(accent)};"`;
+      const eduHtml = (r.education || []).length ? `<h3 ${h3Style}>Education</h3>${r.education.map((ed) => `
+          <div class="ats-item">
+            <div class="ats-row-head">
+              <span><strong>${escapeHtml(ed.degree)}</strong> &mdash; ${escapeHtml(ed.institution)}</span>
+              <span class="ats-row-meta">${escapeHtml(ed.start_date)} &ndash; ${escapeHtml(ed.end_date)}</span>
+            </div>
+            ${ed.score ? `<div style="color:#475569; font-size:0.8rem;">Score: ${escapeHtml(ed.score)}</div>` : ""}
+          </div>
+        `).join("")}` : "";
+      const expHtml = (r.experiences || []).length ? `<h3 ${h3Style}>Work Experience</h3>${r.experiences.map((e) => `
           <div class="ats-item">
             <div class="ats-row-head">
               <strong>${escapeHtml(e.role_title)} &mdash; ${escapeHtml(e.company)}</strong>
@@ -1582,8 +1722,8 @@
             ${e.location ? `<div style="color:#475569; font-size:0.8rem; font-style:italic;">${escapeHtml(e.location)}</div>` : ""}
             <ul>${(e.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
           </div>
-        `).join("")}` : ""}
-        ${(r.projects || []).length ? `<h3>Projects</h3>${r.projects.map((pr) => `
+        `).join("")}` : "";
+      const projHtml = (r.projects || []).length ? `<h3 ${h3Style}>Projects</h3>${r.projects.map((pr) => `
           <div class="ats-item">
             <div class="ats-row-head">
               <strong>${escapeHtml(pr.title)}</strong>
@@ -1592,23 +1732,137 @@
             ${pr.description ? `<div>${escapeHtml(pr.description)}</div>` : ""}
             ${(pr.bullets || []).length ? `<ul>${pr.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : ""}
           </div>
-        `).join("")}` : ""}
-        ${(r.education || []).length ? `<h3>Education</h3>${r.education.map((ed) => `
-          <div class="ats-item">
-            <div class="ats-row-head">
-              <span><strong>${escapeHtml(ed.degree)}</strong> &mdash; ${escapeHtml(ed.institution)}</span>
-              <span class="ats-row-meta">${escapeHtml(ed.start_date)} &ndash; ${escapeHtml(ed.end_date)}</span>
-            </div>
-            ${ed.score ? `<div style="color:#475569; font-size:0.8rem;">Score: ${escapeHtml(ed.score)}</div>` : ""}
-          </div>
-        `).join("")}` : ""}
-        ${(r.certifications || []).length ? `<h3>Certifications</h3>${r.certifications.map((c) => `
+        `).join("")}` : "";
+      const skillsHtml = skillRows.length ? `<h3 ${h3Style}>Skills</h3>${skillRows.map(([k, v]) => `<div style="margin-bottom:3px;"><strong>${k}:</strong> ${v.map(escapeHtml).join(", ")}</div>`).join("")}` : "";
+      const certHtml = (r.certifications || []).length ? `<h3 ${h3Style}>Certifications</h3>${r.certifications.map((c) => `
           <div class="ats-row-head" style="margin-bottom:4px;">
             <span><strong>${escapeHtml(c.name)}</strong>${c.issuer ? ` &mdash; ${escapeHtml(c.issuer)}` : ""}</span>
             <span class="ats-row-meta">${escapeHtml(c.date)}</span>
           </div>
-        `).join("")}` : ""}
+        `).join("")}` : "";
+
+      let bodySections = `${skillsHtml}${expHtml}${projHtml}${eduHtml}${certHtml}`;
+      if (tpl === "graduate_fresher") {
+        bodySections = `${eduHtml}${skillsHtml}${projHtml}${expHtml}${certHtml}`;
+      } else if (tpl === "hybrid_impact") {
+        bodySections = `${skillsHtml}${projHtml}${expHtml}${eduHtml}${certHtml}`;
+      }
+
+      pane.innerHTML = `
+        <div class="ats-header">
+          <h2 style="color:${escapeHtml(accent)};">${escapeHtml(p.full_name || "Candidate Name")}</h2>
+          ${r.headline ? `<div style="color:#334155; font-size:0.92rem; margin-bottom:3px;">${escapeHtml(r.headline)}</div>` : ""}
+          <div style="color:#475569; font-size:0.8rem;">${[p.location, p.phone, p.email, p.linkedin_url, p.github_url, p.portfolio_url].filter(Boolean).map(escapeHtml).join(" &bull; ")}</div>
+        </div>
+        ${r.summary ? `<h3 ${h3Style}>Professional Summary</h3><p style="margin:0 0 6px;">${escapeHtml(r.summary)}</p>` : ""}
+        ${bodySections}
+        <div class="ats-page-break"><span>A4 Page 1 Boundary</span></div>
       `;
+    }
+
+    async function runLiveAtsScore() {
+      const profile = masterProfile || buildProfilePayload();
+      const jdText = el("jdRawText").value || "";
+      const tpl = el("cvTemplateSelect").value || "faang_minimalist";
+      const res = await fetch("/api/cv/ats-score", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile, jd_text: jdText, template_id: tpl }),
+      });
+      if (!res.ok) return;
+      const s = await res.json();
+      el("liveAtsRing").textContent = `${Math.round(s.overall_score)}%`;
+      el("liveAtsRing").style.borderColor = s.overall_score >= 80 ? "var(--green)" : s.overall_score >= 60 ? "var(--accent)" : "#f59e0b";
+      el("atsKwVal").textContent = `${Math.round(s.keyword_skill_score)}%`;
+      el("atsKwBar").style.width = `${s.keyword_skill_score}%`;
+      el("atsImpactVal").textContent = `${Math.round(s.impact_action_score)}%`;
+      el("atsImpactBar").style.width = `${s.impact_action_score}%`;
+      el("atsReadVal").textContent = `${Math.round(s.formatting_readability_score)}%`;
+      el("atsReadBar").style.width = `${s.formatting_readability_score}%`;
+      el("atsGramVal").textContent = `${Math.round(s.grammar_completeness_score)}%`;
+      el("atsGramBar").style.width = `${s.grammar_completeness_score}%`;
+
+      el("atsMissingKwPills").innerHTML = (s.missing_keywords || []).map((kw) =>
+        `<span class="badge badge-missing pill-addable" onclick="addKeywordToSkills('${escapeHtml(kw)}')" title="Click to add to Skills">+ ${escapeHtml(kw)}</span>`
+      ).join("") || `<span class="badge badge-mode">All key JD skills covered</span>`;
+
+      const items = [
+        ...(s.weak_bullets || []).map((w) => `Weak bullet: ${w}`),
+        ...(s.spelling_issues || []).map((sp) => `${sp.field}: "${sp.original}" -> "${sp.suggestion}" (${sp.reason})`),
+        ...(s.checklist || []),
+      ];
+      el("atsChecklistUl").innerHTML = items.slice(0, 6).map((x) => `<li>${escapeHtml(x)}</li>`).join("") || "<li>Looking strong! Ready to export.</li>";
+      el("studioFixGrammarBtn").style.display = (s.spelling_issues || []).length ? "inline-flex" : "none";
+      if ((s.matched_keywords || []).length || (s.missing_keywords || []).length) {
+        el("jdQuickPills").innerHTML = [
+          ...(s.matched_keywords || []).map((k) => `<span class="badge badge-mode">&#10003; ${escapeHtml(k)}</span>`),
+          ...(s.missing_keywords || []).map((k) => `<span class="badge badge-missing">${escapeHtml(k)}</span>`),
+        ].join("");
+      }
+    }
+
+    function scheduleLiveAtsScore() {
+      clearTimeout(window._atsDeb);
+      window._atsDeb = setTimeout(runLiveAtsScore, 450);
+    }
+
+    window.addKeywordToSkills = async function(kw) {
+      if (!kw) return;
+      const cur = splitCsv(el("profTools").value);
+      if (!cur.some((x) => x.toLowerCase() === kw.toLowerCase())) {
+        cur.push(kw);
+        el("profTools").value = cur.join(", ");
+      }
+      await saveProfile();
+      await runLiveAtsScore();
+      notifyUser("success", `Added "${kw}" to Tools & AI Skills.`);
+    };
+
+    window.enhanceProfileSection = async function(section) {
+      const profile = buildProfilePayload();
+      const res = await fetch("/api/cv/enhance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile, jd_text: el("jdRawText").value || "", section }),
+      });
+      if (!res.ok) return;
+      const updated = await res.json();
+      await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updated) });
+      await loadProfile();
+      await runLiveAtsScore();
+      notifyUser("success", `Enhanced ${section} with AI.`);
+    };
+
+    async function runProofread(applyFixes) {
+      const profile = buildProfilePayload();
+      const res = await fetch("/api/cv/proofread", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile, apply_fixes: applyFixes }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const box = el("proofreadResultsBox");
+      if (applyFixes && data.corrected_profile) {
+        await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data.corrected_profile) });
+        await loadProfile();
+        el("fixAllGrammarBtn").style.display = "none";
+        el("studioFixGrammarBtn").style.display = "none";
+        box.style.display = "block";
+        box.innerHTML = `<span style="color:#86efac;">Applied all spelling &amp; tense fixes cleanly.</span>`;
+        await runLiveAtsScore();
+        return;
+      }
+      box.style.display = "block";
+      if (!data.issues.length) {
+        box.innerHTML = `<span style="color:#86efac;">No spelling, typo, or tense issues detected!</span>`;
+        el("fixAllGrammarBtn").style.display = "none";
+      } else {
+        el("fixAllGrammarBtn").style.display = "inline-flex";
+        box.innerHTML = `<strong>Found ${data.issues.length} issue(s):</strong><ul style="margin:6px 0 0; padding-left:18px;">` +
+          data.issues.map((i) => `<li><strong>${escapeHtml(i.field)}:</strong> "${escapeHtml(i.original)}" &rarr; <strong>"${escapeHtml(i.suggestion)}"</strong> (${escapeHtml(i.reason)})</li>`).join("") +
+          `</ul>`;
+      }
     }
 
     function renderDiffView(tailored, master) {
@@ -1839,6 +2093,42 @@
     // Event wiring
     el("saveRankingBtn").addEventListener("click", saveRanking);
     el("uploadCvBtn").addEventListener("click", uploadExistingCv);
+    el("startScratchBtn").addEventListener("click", () => {
+      ["profName", "profEmail", "profPhone", "profLocation", "profLinkedin", "profGithub", "profPortfolio", "profHeadline", "profSummary", "profLangs", "profFrameworks", "profDbs", "profCloud", "profTools", "profSoftSkills"].forEach((id) => { el(id).value = ""; });
+      ["profExperiences", "profProjects", "profEducation", "profCertifications"].forEach((id) => { el(id).innerHTML = ""; });
+      addExpRow(); addProjRow(); addEduRow();
+      el("cvUploadStatus").textContent = "Blank canvas ready. Fill in your verified details below.";
+    });
+    const dz = el("cvDropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer?.files?.length) {
+        el("cvFileInput").files = e.dataTransfer.files;
+        uploadExistingCv();
+      }
+    });
+    el("proofreadBtn").addEventListener("click", () => runProofread(false));
+    el("fixAllGrammarBtn").addEventListener("click", () => runProofread(true));
+    el("studioFixGrammarBtn").addEventListener("click", () => runProofread(true));
+    el("refreshAtsBtn").addEventListener("click", runLiveAtsScore);
+    el("jdRawText").addEventListener("input", scheduleLiveAtsScore);
+    el("tailorEntireCvBtn").addEventListener("click", async () => {
+      await enhanceProfileSection("tailor_all");
+      if (el("jdRawText").value.trim()) {
+        await analyzeJdAndMatch();
+        await generateResume();
+      }
+    });
+    ["cvTemplateSelect", "cvAccentColor", "cvZoomSelect"].forEach((id) => {
+      el(id).addEventListener("change", () => {
+        updateDownloadLinks();
+        if (activeResumeRecord) renderAtsPreview(activeResumeRecord.resume);
+        if (id === "cvTemplateSelect") scheduleLiveAtsScore();
+      });
+    });
     el("saveProfileBtn").addEventListener("click", saveProfile);
     el("analyzeJdBtn").addEventListener("click", analyzeJdAndMatch);
     el("generateResumeBtn").addEventListener("click", generateResume);
@@ -1895,6 +2185,10 @@
       } else if (tabId === "profileTab" && !loadedTabs.profileTab) {
         loadedTabs.profileTab = true;
         await loadProfile();
+      } else if (tabId === "studioTab") {
+        await loadCvTemplates();
+        if (!masterProfile) await loadProfile();
+        scheduleLiveAtsScore();
       } else if (tabId === "appsTab" && !loadedTabs.appsTab) {
         loadedTabs.appsTab = true;
         await loadApplications();
